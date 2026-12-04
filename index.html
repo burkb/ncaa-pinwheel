@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCAA Division I Football Interactive Pinwheel — Neon Edition (2026)</title>
+<style>
+  :root {
+    --bg: #040711;
+    --panel: rgba(10, 15, 30, 0.85);
+    --border: rgba(56, 189, 248, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 50%, #0f1b38 0%, #060a17 55%, #02040a 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  #canvas-container {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #canvas-container:active { cursor: grabbing; }
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hud-top-left {
+    position: fixed;
+    top: 18px;
+    left: 18px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    max-width: 340px;
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.15), 0 12px 32px rgba(0,0,0,0.65);
+    z-index: 10;
+  }
+  .hud-top-left h1 {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    background: linear-gradient(90deg, #38bdf8, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hud-top-left p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .search-box {
+    margin-top: 12px;
+  }
+  .search-box input {
+    width: 100%;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    padding: 9px 12px;
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .search-box input:focus {
+    border-color: #fbbf24;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
+  }
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+    z-index: 10;
+  }
+  .btn {
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover {
+    background: #1e293b;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    color: #fff;
+  }
+  .btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--accent);
+    color: #38bdf8;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+  }
+  .info-panel {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    width: 315px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.15), 0 12px 32px rgba(0,0,0,0.65);
+    z-index: 10;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #38bdf8;
+    margin-bottom: 8px;
+  }
+  .info-panel h2 {
+    font-size: 18px;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .info-panel .desc {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .team-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .team-chip {
+    font-size: 11px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: #e2e8f0;
+  }
+  .team-chip.highlight-chip {
+    background: rgba(251, 191, 36, 0.25);
+    border-color: #fbbf24;
+    color: #fde68a;
+    font-weight: 700;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+  }
+  .wedge {
+    cursor: pointer;
+    transition: opacity 0.2s, filter 0.2s;
+  }
+  .wedge:hover {
+    filter: brightness(1.3) drop-shadow(0 0 8px rgba(255,255,255,0.45));
+  }
+  .dimmed { opacity: 0.16 !important; }
+  .legend {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: #cbd5e1;
+    display: flex;
+    gap: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+    z-index: 10;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 8px currentColor;
+  }
+  @keyframes pulseRing {
+    0%, 100% { stroke-opacity: 0.35; }
+    50% { stroke-opacity: 0.85; }
+  }
+  .radar-ring {
+    animation: pulseRing 4s infinite ease-in-out;
+  }
+</style>
+</head>
+<body>
+
+<div class="hud-top-left">
+  <h1>NCAA Division I Football Pinwheel (2026)</h1>
+  <p>Scroll to zoom • Drag to pan • Click any ring, conference, or team blade to inspect.</p>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search team or conference (e.g. Miami, Delaware, MAC)...">
+  </div>
+</div>
+
+<div class="info-panel" id="infoPanel">
+  <div class="badge" id="infoTier">2026 Puerto Rico Bowl</div>
+  <h2 id="infoTitle">Miami (OH) vs. Delaware</h2>
+  <p class="desc" id="infoDesc">
+    Highlighted in glowing gold: <strong>Miami (Ohio)</strong> (MAC) vs. <strong>Delaware</strong> (Conference USA) meet on Dec 22, 2026. Click any blade or ring to explore conferences and rosters.
+  </p>
+  <div class="team-list" id="infoTeams"></div>
+</div>
+
+<div class="controls">
+  <button class="btn" id="zoomInBtn">+ Zoom In</button>
+  <button class="btn" id="zoomOutBtn">− Zoom Out</button>
+  <button class="btn" id="resetBtn">Reset View</button>
+  <button class="btn active" id="spinBtn">Spin Pinwheel</button>
+  <button class="btn active" id="bowlHighlightBtn">Highlight Puerto Rico Bowl</button>
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:#f97316; color:#f97316;"></i> FBS Power Four</span>
+  <span><i class="dot" style="background:#06b6d4; color:#06b6d4;"></i> FBS Group of Five</span>
+  <span><i class="dot" style="background:#a855f7; color:#a855f7;"></i> FBS Independents</span>
+  <span><i class="dot" style="background:#10b981; color:#10b981;"></i> FCS Conferences</span>
+</div>
+
+<div id="canvas-container">
+  <svg id="pinwheelSvg" viewBox="-960 -960 1920 1920">
+    <defs>
+      <radialGradient id="hubGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#1e293b"/>
+        <stop offset="70%" stop-color="#0f172a"/>
+        <stop offset="100%" stop-color="#020617"/>
+      </radialGradient>
+      <radialGradient id="ambientGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+        <stop offset="55%" stop-color="#f97316" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#040711" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="goldBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde047"/>
+        <stop offset="50%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#ea580c"/>
+      </linearGradient>
+      <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+      </filter>
+      <filter id="strongGoldGlow" x="-35%" y="-35%" width="170%" height="170%">
+        <feGaussianBlur stdDeviation="8" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <!-- Ambient stadium backdrop -->
+    <circle cx="0" cy="0" r="940" fill="url(#ambientGlow)"/>
+    <circle cx="0" cy="0" r="885" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 10" class="radar-ring"/>
+    <circle cx="0" cy="0" r="850" fill="none" stroke="#f97316" stroke-width="1" stroke-opacity="0.35"/>
+
+    <g id="viewport">
+      <g id="pinwheelGroup"></g>
+    </g>
+  </svg>
+</div>
+
+<script>
+const DATA = {
+  name: "NCAA Division I Football",
+  subdivisions: [
+    {
+      name: "FBS (Football Bowl Subdivision)",
+      short: "FBS • 85 Scholarships • Bowl Games & 12-Team CFP",
+      color: "#0284c7",
+      conferences: [
+        {
+          name: "Mid-American (MAC)",
+          tier: "FBS — Group of Five",
+          color: "#06b6d4",
+          desc: "Geographically compact Great Lakes/Midwest league famous for midweek 'MACtion'. Primary Puerto Rico Bowl tie-in.",
+          teams: ["Miami (OH)", "Toledo", "Buffalo", "Ohio", "Bowling Green", "Northern Illinois", "Western Michigan", "Central Michigan", "Eastern Michigan", "Ball State", "Akron", "Kent State", "UMass"]
+        },
+        {
+          name: "Conference USA (C-USA)",
+          tier: "FBS — Group of Five",
+          color: "#0ea5e9",
+          desc: "Wide-ranging FBS league that added transitioning FCS powers including Delaware (2025). Primary Puerto Rico Bowl tie-in.",
+          teams: ["Delaware", "Jacksonville State", "Liberty", "Western Kentucky", "Sam Houston", "Louisiana Tech", "New Mexico State", "UTEP", "Middle Tennessee", "FIU", "Kennesaw State", "Missouri State"]
+        },
+        {
+          name: "American (AAC)",
+          tier: "FBS — Group of Five",
+          color: "#14b8a6",
+          desc: "Competitive Group of Five conference spanning major metro markets and service academies.",
+          teams: ["Army", "Navy", "Memphis", "Tulane", "UTSA", "North Texas", "South Florida", "East Carolina", "Rice", "Charlotte", "FAU", "Temple", "Tulsa", "UAB"]
+        },
+        {
+          name: "Sun Belt",
+          tier: "FBS — Group of Five",
+          color: "#2dd4bf",
+          desc: "Strong Southern regional Group of Five league with passionate fanbases and consistent bowl depth.",
+          teams: ["Appalachian State", "James Madison", "Coastal Carolina", "Georgia Southern", "Marshall", "Old Dominion", "Georgia State", "Louisiana", "Troy", "South Alabama", "Texas State", "Arkansas State", "Southern Miss", "UL Monroe"]
+        },
+        {
+          name: "Mountain West",
+          tier: "FBS — Group of Five",
+          color: "#38bdf8",
+          desc: "Western FBS conference featuring high-altitude stadiums and strong non-conference contenders.",
+          teams: ["Air Force", "UNLV", "New Mexico", "Wyoming", "San Jose State", "Nevada", "Hawaii", "North Dakota State (FB)"]
+        },
+        {
+          name: "Pac-12 (Rebuilt 2026)",
+          tier: "FBS Conference",
+          color: "#6366f1",
+          desc: "Reconstituted Western conference launching its new multi-school lineup in 2026.",
+          teams: ["Boise State", "Oregon State", "Washington State", "San Diego State", "Fresno State", "Colorado State", "Utah State", "Texas State"]
+        },
+        {
+          name: "SEC",
+          tier: "FBS — Power Four",
+          color: "#f97316",
+          desc: "Southeastern Conference — national powerhouse with deep CFP representation.",
+          teams: ["Georgia", "Texas", "Alabama", "LSU", "Tennessee", "Ole Miss", "Oklahoma", "Texas A&M", "Missouri", "Florida", "Auburn", "South Carolina", "Kentucky", "Arkansas", "Mississippi State", "Vanderbilt"]
+        },
+        {
+          name: "Big Ten",
+          tier: "FBS — Power Four",
+          color: "#ea580c",
+          desc: "Coast-to-coast 18-team Power Four conference spanning the Midwest, East Coast, and West Coast.",
+          teams: ["Ohio State", "Oregon", "Penn State", "Michigan", "Indiana", "USC", "UCLA", "Washington", "Iowa", "Wisconsin", "Nebraska", "Illinois", "Minnesota", "Michigan State", "Maryland", "Rutgers", "Northwestern", "Purdue"]
+        },
+        {
+          name: "Big 12",
+          tier: "FBS — Power Four",
+          color: "#fb923c",
+          desc: "16-team Power Four conference stretching from Utah and Arizona to Florida and West Virginia.",
+          teams: ["Utah", "BYU", "Texas Tech", "Kansas State", "Iowa State", "Arizona State", "Colorado", "TCU", "Baylor", "Oklahoma State", "Kansas", "West Virginia", "UCF", "Cincinnati", "Houston", "Arizona"]
+        },
+        {
+          name: "ACC",
+          tier: "FBS — Power Four",
+          color: "#f59e0b",
+          desc: "Atlantic Coast Conference — includes Miami (Florida), distinct from Miami (Ohio).",
+          teams: ["Miami (FL)", "Clemson", "Florida State", "Wake Forest", "SMU", "Louisville", "North Carolina", "NC State", "Virginia Tech", "Duke", "Pittsburgh", "Georgia Tech", "Syracuse", "Boston College", "Virginia", "California", "Stanford"]
+        },
+        {
+          name: "FBS Independents",
+          tier: "FBS — Unaffiliated",
+          color: "#a855f7",
+          desc: "Programs competing at the FBS level without football conference membership.",
+          teams: ["Notre Dame", "UConn"]
+        }
+      ]
+    },
+    {
+      name: "FCS (Football Championship Subdivision)",
+      short: "FCS • 63 Scholarships • 24-Team NCAA Playoff",
+      color: "#059669",
+      conferences: [
+        {
+          name: "CAA Football",
+          tier: "FCS Conference",
+          color: "#10b981",
+          desc: "Coastal Athletic Association — Delaware's longtime home before moving up to FBS Conference USA in 2025.",
+          teams: ["Villanova", "New Hampshire", "William & Mary", "Richmond", "Rhode Island", "Elon", "Towson", "Maine", "Stony Brook", "Monmouth", "Campbell", "Hampton", "North Carolina A&T", "Bryant"]
+        },
+        {
+          name: "Missouri Valley (MVFC)",
+          tier: "FCS Conference",
+          color: "#34d399",
+          desc: "Premier FCS powerhouse league responsible for numerous national championships.",
+          teams: ["South Dakota State", "South Dakota", "North Dakota", "Northern Iowa", "Illinois State", "Southern Illinois", "Youngstown State", "Indiana State", "Murray State"]
+        },
+        {
+          name: "Big Sky",
+          tier: "FCS Conference",
+          color: "#059669",
+          desc: "Major Western FCS conference featuring powerhouse programs in Montana, Idaho, and California.",
+          teams: ["Montana", "Montana State", "Idaho", "UC Davis", "Sacramento State", "Weber State", "Eastern Washington", "Northern Arizona", "Portland State", "Idaho State", "Cal Poly", "Northern Colorado"]
+        },
+        {
+          name: "Ivy League",
+          tier: "FCS Conference",
+          color: "#047857",
+          desc: "Historic Northeastern FCS conference emphasizing academic standards and tradition.",
+          teams: ["Harvard", "Yale", "Princeton", "Penn", "Dartmouth", "Cornell", "Brown", "Columbia"]
+        },
+        {
+          name: "SWAC & MEAC (HBCU)",
+          tier: "FCS Conferences",
+          color: "#16a34a",
+          desc: "Champions meet annually in Atlanta's Cricket Celebration Bowl.",
+          teams: ["Jackson State", "Florida A&M", "Southern", "Grambling State", "Alabama State", "South Carolina State", "Howard", "NC Central", "Morgan State", "Norfolk State"]
+        },
+        {
+          name: "Southern & Patriot",
+          tier: "FCS Conferences",
+          color: "#22c55e",
+          desc: "Historic Eastern and Southern FCS conferences with automatic playoff bids.",
+          teams: ["Furman", "Chattanooga", "Mercer", "Western Carolina", "Samford", "Wofford", "Holy Cross", "Lafayette", "Lehigh", "Fordham", "Colgate", "Bucknell"]
+        }
+      ]
+    }
+  ]
+};
+
+const HIGHLIGHT_TEAMS = new Set(["Miami (OH)", "Delaware"]);
+const viewport = document.getElementById("viewport");
+const pinwheelGroup = document.getElementById("pinwheelGroup");
+
+let scale = 0.53;
+let translateX = 0;
+let translateY = 0;
+let rotation = 0;
+let spinning = true;
+let highlightBowl = true;
+let isDragging = false;
+let startX = 0, startY = 0;
+
+function updateTransform() {
+  viewport.setAttribute("transform", `translate(${translateX}, ${translateY}) scale(${scale})`);
+  pinwheelGroup.setAttribute("transform", `rotate(${rotation})`);
+}
+
+function polarToCartesian(r, angleDeg) {
+  const rad = (angleDeg - 90) * Math.PI / 180.0;
+  return { x: r * Math.cos(rad), y: r * Math.sin(rad) };
+}
+
+function describeCurvedPinwheelBlade(rIn, rOut, startAngle, endAngle, skewDeg = 14) {
+  const sIn = polarToCartesian(rIn, startAngle);
+  const eIn = polarToCartesian(rIn, endAngle);
+  const sOut = polarToCartesian(rOut, startAngle + skewDeg);
+  const eOut = polarToCartesian(rOut, endAngle + skewDeg);
+
+  // Mid-radius control points for swept turbine blade curve
+  const rMid = (rIn + rOut) * 0.52;
+  const ctrl1 = polarToCartesian(rMid, endAngle + skewDeg * 0.35);
+  const ctrl2 = polarToCartesian(rMid, startAngle + skewDeg * 0.35);
+
+  const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
+
+  return [
+    `M ${sIn.x} ${sIn.y}`,
+    `A ${rIn} ${rIn} 0 ${largeArc} 1 ${eIn.x} ${eIn.y}`,
+    `Q ${ctrl1.x} ${ctrl1.y} ${eOut.x} ${eOut.y}`,
+    `A ${rOut} ${rOut} 0 ${largeArc} 0 ${sOut.x} ${sOut.y}`,
+    `Q ${ctrl2.x} ${ctrl2.y} ${sIn.x} ${sIn.y}`,
+    "Z"
+  ].join(" ");
+}
+
+function createSvgEl(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function showInfo(tier, title, desc, teams = []) {
+  document.getElementById("infoTier").textContent = tier;
+  document.getElementById("infoTitle").textContent = title;
+  document.getElementById("infoDesc").innerHTML = desc;
+  const list = document.getElementById("infoTeams");
+  list.innerHTML = "";
+  teams.forEach(t => {
+    const chip = document.createElement("span");
+    chip.className = "team-chip" + (HIGHLIGHT_TEAMS.has(t) ? " highlight-chip" : "");
+    chip.textContent = t;
+    list.appendChild(chip);
+  });
+}
+
+function buildPinwheel() {
+  pinwheelGroup.innerHTML = "";
+
+  // Decorative stadium yard-line ticks around outer perimeter
+  for (let deg = 0; deg < 360; deg += 3) {
+    const isMajor = deg % 15 === 0;
+    const p1 = polarToCartesian(830, deg);
+    const p2 = polarToCartesian(isMajor ? 848 : 840, deg);
+    const tick = createSvgEl("line", {
+      x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+      stroke: isMajor ? "#38bdf8" : "#475569",
+      "stroke-width": isMajor ? "2" : "1",
+      "stroke-opacity": isMajor ? "0.75" : "0.45"
+    });
+    pinwheelGroup.appendChild(tick);
+  }
+
+  const allConfs = [];
+  DATA.subdivisions.forEach(sub => {
+    sub.conferences.forEach(conf => {
+      allConfs.push({ ...conf, subdivision: sub.name, subColor: sub.color });
+    });
+  });
+
+  const totalTeams = allConfs.reduce((acc, c) => acc + c.teams.length, 0);
+  const gapDeg = 0.7;
+  const availableDeg = 360 - (allConfs.length * gapDeg);
+
+  let currentAngle = 0;
+  const subSpans = {};
+
+  allConfs.forEach(conf => {
+    const span = (conf.teams.length / totalTeams) * availableDeg;
+    const start = currentAngle;
+    const end = currentAngle + span;
+
+    if (!subSpans[conf.subdivision]) {
+      subSpans[conf.subdivision] = { start, end, color: conf.subColor, name: conf.subdivision };
+    } else {
+      subSpans[conf.subdivision].end = end;
+    }
+
+    // Ring 2: Swept Conference Turbine Blade (r: 235 to 415)
+    const confSkew = 9;
+    const confPath = createSvgEl("path", {
+      d: describeCurvedPinwheelBlade(235, 415, start, end, confSkew),
+      fill: conf.color,
+      "fill-opacity": "0.86",
+      stroke: "#e0f2fe",
+      "stroke-opacity": "0.45",
+      "stroke-width": "1.5",
+      class: "wedge conf-wedge",
+      "data-search": (conf.name + " " + conf.teams.join(" ")).toLowerCase()
+    });
+    confPath.addEventListener("click", () => {
+      showInfo(conf.tier, conf.name, conf.desc, conf.teams);
+    });
+    pinwheelGroup.appendChild(confPath);
+
+    // Conference Label
+    const midConf = (start + end) / 2 + confSkew * 0.52;
+    const labelPos = polarToCartesian(325, midConf);
+    const flip = (midConf % 360) > 180;
+    const rotAngle = flip ? midConf + 90 : midConf - 90;
+    const confLabel = createSvgEl("text", {
+      x: labelPos.x,
+      y: labelPos.y,
+      fill: "#ffffff",
+      "font-size": span > 18 ? "15" : "12",
+      "font-weight": "800",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "pointer-events": "none",
+      transform: `rotate(${rotAngle}, ${labelPos.x}, ${labelPos.y})`
+    });
+    confLabel.textContent = conf.name.split(" (")[0];
+    pinwheelGroup.appendChild(confLabel);
+
+    // Ring 3: Swept Individual Team Blades (r: 425 to 815)
+    const teamGap = 0.2;
+    const teamSpan = (span - (conf.teams.length - 1) * teamGap) / conf.teams.length;
+    let tAngle = start + confSkew;
+    const teamSkew = 15;
+
+    conf.teams.forEach(team => {
+      const tEnd = tAngle + teamSpan;
+      const isBowlTeam = HIGHLIGHT_TEAMS.has(team);
+
+      const teamPath = createSvgEl("path", {
+        d: describeCurvedPinwheelBlade(425, 815, tAngle, tEnd, teamSkew),
+        fill: (highlightBowl && isBowlTeam) ? "url(#goldBlade)" : conf.color,
+        "fill-opacity": (highlightBowl && isBowlTeam) ? "1" : "0.38",
+        stroke: (highlightBowl && isBowlTeam) ? "#fef08a" : conf.color,
+        "stroke-opacity": (highlightBowl && isBowlTeam) ? "1" : "0.65",
+        "stroke-width": (highlightBowl && isBowlTeam) ? "2.5" : "1",
+        filter: (highlightBowl && isBowlTeam) ? "url(#strongGoldGlow)" : "none",
+        class: "wedge team-wedge",
+        "data-team": team,
+        "data-search": (team + " " + conf.name).toLowerCase()
+      });
+
+      teamPath.addEventListener("click", () => {
+        const extra = isBowlTeam
+          ? "<strong>2026 Puerto Rico Bowl Participant:</strong> Faces " + (team === "Delaware" ? "Miami (Ohio)" : "Delaware") + " on Dec 22, 2026."
+          : `Member of <strong>${conf.name}</strong> (${conf.tier}).`;
+        showInfo(conf.name, team, extra, conf.teams);
+      });
+      pinwheelGroup.appendChild(teamPath);
+
+      // Team Text Label
+      const midTeam = (tAngle + tEnd) / 2 + teamSkew * 0.52;
+      const tPos = polarToCartesian(620, midTeam);
+      const tFlip = (midTeam % 360) > 180;
+      const tRot = tFlip ? midTeam + 90 : midTeam - 90;
+
+      const tLabel = createSvgEl("text", {
+        x: tPos.x,
+        y: tPos.y,
+        fill: (highlightBowl && isBowlTeam) ? "#090d16" : "#f8fafc",
+        "font-size": (highlightBowl && isBowlTeam) ? "14" : "11",
+        "font-weight": (highlightBowl && isBowlTeam) ? "900" : "600",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "pointer-events": "none",
+        transform: `rotate(${tRot}, ${tPos.x}, ${tPos.y})`
+      });
+      tLabel.textContent = team;
+      pinwheelGroup.appendChild(tLabel);
+
+      tAngle = tEnd + teamGap;
+    });
+
+    currentAngle = end + gapDeg;
+  });
+
+  // Ring 1: Subdivision Ring (r: 138 to 225)
+  Object.values(subSpans).forEach(sub => {
+    const subPath = createSvgEl("path", {
+      d: describeCurvedPinwheelBlade(138, 225, sub.start, sub.end - 0.6, 3),
+      fill: sub.color,
+      "fill-opacity": "0.94",
+      stroke: "#7dd3fc",
+      "stroke-width": "2",
+      filter: "url(#neonGlow)",
+      class: "wedge"
+    });
+    subPath.addEventListener("click", () => {
+      const isFbs = sub.name.startsWith("FBS");
+      showInfo(
+        "NCAA Division I Subdivision",
+        sub.name,
+        isFbs
+          ? "Top tier of NCAA Division I football (85 scholarships). Competes in postseason Bowl Games and the 12-team College Football Playoff."
+          : "Second tier of NCAA Division I football (63 scholarships). Competes in a 24-team NCAA playoff bracket rather than bowl games.",
+        []
+      );
+    });
+    pinwheelGroup.appendChild(subPath);
+
+    const midSub = (sub.start + sub.end) / 2 + 1.5;
+    const sPos = polarToCartesian(182, midSub);
+    const sFlip = midSub > 90 && midSub < 270;
+    const sRot = sFlip ? midSub + 180 : midSub;
+
+    const sLabel = createSvgEl("text", {
+      x: sPos.x,
+      y: sPos.y,
+      fill: "#ffffff",
+      "font-size": "17",
+      "font-weight": "900",
+      "letter-spacing": "1.5px",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "pointer-events": "none",
+      transform: `rotate(${sRot}, ${sPos.x}, ${sPos.y})`
+    });
+    sLabel.textContent = sub.name.split(" (")[0];
+    pinwheelGroup.appendChild(sLabel);
+  });
+
+  // Glowing Neon Hub Ring
+  const hubOuterGlow = createSvgEl("circle", {
+    cx: 0, cy: 0, r: 130,
+    fill: "none",
+    stroke: "#38bdf8",
+    "stroke-width": "3",
+    filter: "url(#neonGlow)"
+  });
+  pinwheelGroup.appendChild(hubOuterGlow);
+
+  const hub = createSvgEl("circle", {
+    cx: 0, cy: 0, r: 124,
+    fill: "url(#hubGrad)",
+    stroke: "#fbbf24",
+    "stroke-width": "2.5",
+    class: "wedge"
+  });
+  hub.addEventListener("click", () => {
+    showInfo(
+      "Overview",
+      "NCAA Division I Football",
+      "Split into <strong>FBS</strong> (Bowl Subdivision) and <strong>FCS</strong> (Championship Subdivision). Zoom in to inspect every conference and school.",
+      ["Miami (OH)", "Delaware"]
+    );
+  });
+  pinwheelGroup.appendChild(hub);
+
+  const hubTitle1 = createSvgEl("text", {
+    x: 0, y: -16, fill: "#38bdf8", "font-size": "24", "font-weight": "900",
+    "text-anchor": "middle", "letter-spacing": "2px", "pointer-events": "none",
+    filter: "url(#neonGlow)"
+  });
+  hubTitle1.textContent = "NCAA D-I";
+  pinwheelGroup.appendChild(hubTitle1);
+
+  const hubTitle2 = createSvgEl("text", {
+    x: 0, y: 16, fill: "#ffffff", "font-size": "19", "font-weight": "800",
+    "text-anchor": "middle", "letter-spacing": "1.5px", "pointer-events": "none"
+  });
+  hubTitle2.textContent = "FOOTBALL";
+  pinwheelGroup.appendChild(hubTitle2);
+
+  const hubSub = createSvgEl("text", {
+    x: 0, y: 44, fill: "#fbbf24", "font-size": "11.5", "font-weight": "700",
+    "letter-spacing": "1px", "text-anchor": "middle", "pointer-events": "none"
+  });
+  hubSub.textContent = "FBS • FCS • 2026";
+  pinwheelGroup.appendChild(hubSub);
+}
+
+// Zoom & Pan Handlers
+const container = document.getElementById("canvas-container");
+container.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const zoomFactor = e.deltaY < 0 ? 1.13 : 0.88;
+  scale = Math.min(Math.max(scale * zoomFactor, 0.25), 4.5);
+  updateTransform();
+}, { passive: false });
+
+container.addEventListener("mousedown", (e) => {
+  if (e.target.closest(".wedge")) return;
+  isDragging = true;
+  startX = e.clientX - translateX;
+  startY = e.clientY - translateY;
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isDragging) return;
+  translateX = e.clientX - startX;
+  translateY = e.clientY - startY;
+  updateTransform();
+});
+
+window.addEventListener("mouseup", () => { isDragging = false; });
+
+// Buttons
+document.getElementById("zoomInBtn").addEventListener("click", () => {
+  scale = Math.min(scale * 1.25, 4.5);
+  updateTransform();
+});
+document.getElementById("zoomOutBtn").addEventListener("click", () => {
+  scale = Math.max(scale * 0.8, 0.25);
+  updateTransform();
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  scale = 0.53;
+  translateX = 0;
+  translateY = 0;
+  rotation = 0;
+  updateTransform();
+});
+document.getElementById("spinBtn").addEventListener("click", (e) => {
+  spinning = !spinning;
+  e.target.classList.toggle("active", spinning);
+});
+document.getElementById("bowlHighlightBtn").addEventListener("click", (e) => {
+  highlightBowl = !highlightBowl;
+  e.target.classList.toggle("active", highlightBowl);
+  buildPinwheel();
+});
+
+// Search Filter
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".wedge[data-search]").forEach(el => {
+    if (!q) {
+      el.classList.remove("dimmed");
+    } else {
+      const match = el.getAttribute("data-search").includes(q);
+      el.classList.toggle("dimmed", !match);
+    }
+  });
+});
+
+function animate() {
+  if (spinning) {
+    rotation = (rotation + 0.14) % 360;
+    updateTransform();
+  }
+  requestAnimationFrame(animate);
+}
+
+buildPinwheel();
+updateTransform();
+showInfo(
+  "2026 Puerto Rico Bowl",
+  "Miami (OH) vs. Delaware",
+  "Highlighted in glowing gold: <strong>Miami (Ohio)</strong> from the Mid-American Conference (MAC) vs. <strong>Delaware</strong> from Conference USA (C-USA), both in the FBS Group of Five.",
+  ["Miami (OH)", "Delaware"]
+);
+animate();
+</script>
+</body>
+</html>
