@@ -4,27 +4,75 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NCAA Division I Football Interactive Pinwheel — Neon Edition (2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&family=Teko:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+
   :root {
-    --bg: #040711;
-    --panel: rgba(10, 15, 30, 0.85);
-    --border: rgba(56, 189, 248, 0.28);
+    --bg: #05070e;
+    --panel: rgba(8, 12, 24, 0.78);
+    --border: rgba(56, 189, 248, 0.38);
     --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
     --gold: #fbbf24;
+    --orange: #f97316;
+    --purple: #a855f7;
+    --cyan: #22d3ee;
+    --font-display: "Bebas Neue", "Oswald", Impact, sans-serif;
+    --font-cond: "Oswald", "Teko", Impact, sans-serif;
+    --font-ui: "Oswald", "Teko", system-ui, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #02040a; }
   body {
-    background: radial-gradient(circle at 50% 50%, #0f1b38 0%, #060a17 55%, #02040a 100%);
+    background:
+      radial-gradient(circle at 50% 48%, rgba(14, 32, 72, 0.7) 0%, rgba(5, 8, 16, 0.2) 42%, rgba(2, 3, 8, 0.92) 100%),
+      radial-gradient(ellipse 80% 60% at 18% 82%, rgba(249, 115, 22, 0.1), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 84% 18%, rgba(56, 189, 248, 0.12), transparent 55%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, rgba(168, 85, 247, 0.08), transparent 50%),
+      #05070e;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-ui);
     overflow: hidden;
     height: 100vh;
     width: 100vw;
     user-select: none;
+    color-scheme: dark;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 31px,
+        rgba(125, 211, 252, 0.035) 31px 32px
+      ),
+      repeating-linear-gradient(
+        to right,
+        transparent 0 79px,
+        rgba(251, 191, 36, 0.025) 79px 80px
+      );
+    mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 72%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 38%, rgba(0, 0, 0, 0.55) 100%);
+    box-shadow: inset 0 0 140px 24px rgba(0, 0, 0, 0.55);
   }
   #canvas-container {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     cursor: grab;
@@ -38,50 +86,131 @@
     height: 100%;
     display: block;
   }
+  #pinwheelSvg {
+    font-family: var(--font-cond);
+  }
+  #pinwheelSvg text {
+    font-family: var(--font-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    paint-order: stroke fill;
+  }
+  .petal-label {
+    stroke: none;               /* team labels: no stroke (keeps drag/spin smooth) */
+    letter-spacing: 0.04em;
+  }
+  .petal-label.conf-label, .petal-label.sub-label {
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    stroke-width: 1.1px;
+    stroke: rgba(2, 8, 23, 0.7);
+    letter-spacing: 0.08em;
+  }
+  #canvas-container.panning, #canvas-container.panning:active { cursor: move; }
+  .yard-num {
+    fill: rgba(224, 242, 254, 0.22);
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 0.12em;
+  }
+  .teams-label {
+    fill: #e2e8f0;
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 0.45em;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
+  }
+  .badge-ini {
+    fill: #f8fafc;
+    font-family: var(--font-cond);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    paint-order: stroke fill;
+    stroke: rgba(0, 0, 0, 0.45);
+    stroke-width: 0.6px;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.9; }
+  }
+  .twinkle { animation: twinkle 3.6s ease-in-out infinite; }
+  @keyframes streakPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  .light-streaks path {
+    animation: streakPulse 3.8s ease-in-out infinite;
+  }
+
   .hud-top-left {
     position: fixed;
     top: 18px;
     left: 18px;
     background: var(--panel);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 16px 20px;
-    max-width: 340px;
-    box-shadow: 0 0 30px rgba(56, 189, 248, 0.15), 0 12px 32px rgba(0,0,0,0.65);
+    max-width: 360px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(251, 191, 36, 0.08),
+      0 0 28px rgba(56, 189, 248, 0.22),
+      0 12px 32px rgba(0, 0, 0, 0.7);
     z-index: 10;
   }
+  .kicker {
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.42em;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+    margin-bottom: 2px;
+  }
   .hud-top-left h1 {
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-    background: linear-gradient(90deg, #38bdf8, #fbbf24);
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    line-height: 0.95;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #f8fafc 0%, #bfdbfe 28%, #e2e8f0 48%, #38bdf8 72%, #fbbf24 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
   }
   .hud-top-left p {
     font-size: 12px;
+    font-weight: 400;
     color: var(--muted);
     line-height: 1.45;
+    letter-spacing: 0.02em;
   }
   .search-box {
     margin-top: 12px;
   }
   .search-box input {
     width: 100%;
-    background: rgba(15, 23, 42, 0.95);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 10px;
-    padding: 9px 12px;
+    background: rgba(8, 14, 28, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 999px;
+    padding: 9px 14px;
     color: #fff;
+    font-family: var(--font-ui);
     font-size: 13px;
+    letter-spacing: 0.03em;
     outline: none;
     transition: all 0.2s;
+    box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.08);
   }
+  .search-box input::placeholder { color: #64748b; }
   .search-box input:focus {
-    border-color: #fbbf24;
-    box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
+    border-color: var(--gold);
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.35), inset 0 0 12px rgba(251, 191, 36, 0.08);
   }
   .controls {
     position: fixed;
@@ -91,35 +220,42 @@
     flex-wrap: wrap;
     gap: 8px;
     background: var(--panel);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 8px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 24px rgba(56, 189, 248, 0.16),
+      0 10px 28px rgba(0, 0, 0, 0.65);
     z-index: 10;
   }
   .btn {
-    background: rgba(30, 41, 59, 0.85);
+    background: linear-gradient(180deg, rgba(30, 41, 70, 0.95), rgba(12, 18, 36, 0.95));
     color: #e2e8f0;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 999px;
     padding: 7px 12px;
+    font-family: var(--font-cond);
     font-size: 12px;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     cursor: pointer;
     transition: all 0.15s;
   }
   .btn:hover {
-    background: #1e293b;
+    background: linear-gradient(180deg, rgba(14, 40, 72, 1), rgba(15, 23, 42, 1));
     border-color: var(--accent);
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
     color: #fff;
   }
   .btn.active {
-    background: rgba(56, 189, 248, 0.22);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.32), rgba(14, 40, 72, 0.9));
     border-color: var(--accent);
-    color: #38bdf8;
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    color: #7dd3fc;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
   }
   .info-panel {
     position: fixed;
@@ -127,58 +263,84 @@
     right: 18px;
     width: 315px;
     background: var(--panel);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 18px;
-    box-shadow: 0 0 30px rgba(56, 189, 248, 0.15), 0 12px 32px rgba(0,0,0,0.65);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(251, 191, 36, 0.08),
+      0 0 28px rgba(56, 189, 248, 0.22),
+      0 12px 32px rgba(0, 0, 0, 0.7);
     z-index: 10;
   }
   .badge {
     display: inline-block;
+    font-family: var(--font-cond);
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.9px;
-    padding: 3px 9px;
+    letter-spacing: 0.14em;
+    padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(56, 189, 248, 0.18);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
     margin-bottom: 8px;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
   }
   .info-panel h2 {
-    font-size: 18px;
-    margin-bottom: 6px;
-    color: #fff;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff, #93c5fd 60%, #fbbf24);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
   }
   .info-panel .desc {
     font-size: 12.5px;
+    font-weight: 400;
     color: #cbd5e1;
     line-height: 1.5;
     margin-bottom: 12px;
+    letter-spacing: 0.01em;
   }
+  .info-panel .desc strong { color: #fde68a; font-weight: 600; }
   .team-list {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     max-height: 220px;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.45) transparent;
   }
   .team-chip {
+    font-family: var(--font-cond);
     font-size: 11px;
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    padding: 4px 8px;
-    border-radius: 6px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(10, 16, 32, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
     color: #e2e8f0;
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.08);
   }
   .team-chip.highlight-chip {
-    background: rgba(251, 191, 36, 0.25);
+    background: rgba(251, 191, 36, 0.22);
     border-color: #fbbf24;
     color: #fde68a;
     font-weight: 700;
-    box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
   }
   .wedge {
     cursor: pointer;
@@ -193,15 +355,23 @@
     bottom: 20px;
     right: 20px;
     background: var(--panel);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 10px 14px;
+    font-family: var(--font-cond);
     font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: #cbd5e1;
     display: flex;
     gap: 14px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 20px rgba(56, 189, 248, 0.14),
+      0 10px 28px rgba(0, 0, 0, 0.65);
     z-index: 10;
   }
   .legend span { display: flex; align-items: center; gap: 6px; }
@@ -224,11 +394,21 @@
   .controls { z-index: 30; max-width: calc(100vw - 40px); align-items: center; }
   .btn { min-height: 36px; white-space: nowrap; }
   .info-toggle { display: none; }
-  .zoom-readout { font-size: 11px; color: var(--muted); min-width: 44px; text-align: center; }
+  .zoom-readout {
+    font-family: var(--font-cond);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    min-width: 44px;
+    text-align: center;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+  }
   @media (max-width: 850px), (max-height: 550px) {
     .hud-top-left { top: 8px; left: 8px; right: 8px; max-width: none; padding: 9px 12px; }
-    .hud-top-left h1 { font-size: 14px; }
+    .hud-top-left h1 { font-size: 20px; }
     .hud-top-left p { font-size: 11px; }
+    .kicker { font-size: 10px; letter-spacing: 0.32em; }
     .search-box { margin-top: 6px; }
     .search-box input { font-size: 16px; padding: 6px 8px; }
     .controls { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-width: none; gap: 5px; padding: 6px; justify-content: center; }
@@ -237,14 +417,18 @@
     .info-toggle { display: inline-block; }
     .info-panel { display: none; top: 125px; right: 8px; width: min(315px, calc(100vw - 16px)); padding: 12px; max-height: max(80px, calc(100dvh - 245px)); overflow: auto; z-index: 25; }
     .info-panel.open { display: block; }
+    .info-panel h2 { font-size: 22px; }
+    .teams-label { font-size: 22px; }
   }
+
 </style>
 </head>
 <body>
 
 <div class="hud-top-left">
+  <div class="kicker">NCAA FOOTBALL</div>
   <h1>NCAA Division I Football Pinwheel (2026)</h1>
-  <p>Pinch or scroll to zoom • Drag to pan • Tap a team or ring • Rotate with controls.</p>
+  <p>Drag to rotate • Scroll or pinch to zoom • Shift/right-drag (or two fingers) to pan • Twist two fingers to rotate • Tap a team or ring for details.</p>
   <div class="search-box">
     <input type="text" id="searchInput" placeholder="Search team or conference (e.g. Miami, Delaware, MAC)...">
   </div>
@@ -281,14 +465,20 @@
 <div id="canvas-container">
   <svg id="pinwheelSvg" viewBox="-960 -960 1920 1920">
     <defs>
-      <radialGradient id="hubGrad" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#1e293b"/>
-        <stop offset="70%" stop-color="#0f172a"/>
+
+      <radialGradient id="hubGrad" cx="36%" cy="28%" r="74%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="8%" stop-color="#e2e8f0"/>
+        <stop offset="18%" stop-color="#94a3b8"/>
+        <stop offset="34%" stop-color="#334155"/>
+        <stop offset="52%" stop-color="#152033"/>
+        <stop offset="72%" stop-color="#0a1220"/>
         <stop offset="100%" stop-color="#020617"/>
       </radialGradient>
       <radialGradient id="ambientGlow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
-        <stop offset="55%" stop-color="#f97316" stop-opacity="0.08"/>
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+        <stop offset="35%" stop-color="#7c3aed" stop-opacity="0.08"/>
+        <stop offset="55%" stop-color="#f97316" stop-opacity="0.12"/>
         <stop offset="100%" stop-color="#040711" stop-opacity="0"/>
       </radialGradient>
       <linearGradient id="goldBlade" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -296,6 +486,42 @@
         <stop offset="50%" stop-color="#f59e0b"/>
         <stop offset="100%" stop-color="#ea580c"/>
       </linearGradient>
+      <linearGradient id="crossCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
+        <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.95"/>
+      </linearGradient>
+      <linearGradient id="crossOrange" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#fdba74" stop-opacity="0.95"/>
+        <stop offset="60%" stop-color="#f97316" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="streakCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.15"/>
+        <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#e0f2fe" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="streakOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f97316" stop-opacity="0.15"/>
+        <stop offset="50%" stop-color="#fb923c" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#fde68a" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="streakGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#fef08a" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="streakPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#e9d5ff" stop-opacity="1"/>
+      </linearGradient>
+      <radialGradient id="badgeSheen" cx="32%" cy="28%" r="70%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+        <stop offset="45%" stop-color="#ffffff" stop-opacity="0.05"/>
+        <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
+      </radialGradient>
+      <clipPath id="outerField" clipPathUnits="userSpaceOnUse">
+        <path d="M 0 -958 A 958 958 0 1 1 0 958 A 958 958 0 1 1 0 -958 Z M 0 -818 A 818 818 0 1 0 0 818 A 818 818 0 1 0 0 -818 Z" clip-rule="evenodd"/>
+      </clipPath>
       <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
         <feGaussianBlur stdDeviation="5" result="blur"/>
         <feComposite in="SourceGraphic" in2="blur" operator="over"/>
@@ -307,6 +533,20 @@
           <feMergeNode in="SourceGraphic"/>
         </feMerge>
       </filter>
+      <filter id="streakGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
+        <path d="M0,0 L7,3.5 L0,7 Z" fill="#e0f2fe"/>
+      </marker>
+      <marker id="arrowOrange" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
+        <path d="M0,0 L7,3.5 L0,7 Z" fill="#fde68a"/>
+      </marker>
+
     </defs>
 
     <!-- Ambient stadium backdrop -->
@@ -315,12 +555,1711 @@
     <circle cx="0" cy="0" r="850" fill="none" stroke="#f97316" stroke-width="1" stroke-opacity="0.35"/>
 
     <g id="viewport">
+<g id="stadiumDecor" pointer-events="none" aria-hidden="true">
+  <g class="field-lines" opacity="0.38" clip-path="url(#outerField)">
+    <g stroke="#7dd3fc" fill="none">
+      <line x1="-960" y1="-960" x2="960" y2="-960" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-924" x2="960" y2="-924" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-888" x2="960" y2="-888" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-852" x2="960" y2="-852" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-816" x2="960" y2="-816" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-780" x2="960" y2="-780" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-744" x2="960" y2="-744" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-708" x2="960" y2="-708" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-672" x2="960" y2="-672" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-636" x2="960" y2="-636" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-600" x2="960" y2="-600" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-564" x2="960" y2="-564" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-528" x2="960" y2="-528" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-492" x2="960" y2="-492" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-456" x2="960" y2="-456" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-420" x2="960" y2="-420" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-384" x2="960" y2="-384" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-348" x2="960" y2="-348" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-312" x2="960" y2="-312" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-276" x2="960" y2="-276" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-240" x2="960" y2="-240" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-204" x2="960" y2="-204" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-168" x2="960" y2="-168" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-132" x2="960" y2="-132" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-96" x2="960" y2="-96" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-60" x2="960" y2="-60" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="-24" x2="960" y2="-24" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="12" x2="960" y2="12" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="48" x2="960" y2="48" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="84" x2="960" y2="84" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="120" x2="960" y2="120" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="156" x2="960" y2="156" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="192" x2="960" y2="192" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="228" x2="960" y2="228" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="264" x2="960" y2="264" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="300" x2="960" y2="300" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="336" x2="960" y2="336" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="372" x2="960" y2="372" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="408" x2="960" y2="408" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="444" x2="960" y2="444" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="480" x2="960" y2="480" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="516" x2="960" y2="516" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="552" x2="960" y2="552" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="588" x2="960" y2="588" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="624" x2="960" y2="624" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="660" x2="960" y2="660" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="696" x2="960" y2="696" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="732" x2="960" y2="732" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="768" x2="960" y2="768" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="804" x2="960" y2="804" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="840" x2="960" y2="840" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="876" x2="960" y2="876" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="912" x2="960" y2="912" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-960" y1="948" x2="960" y2="948" stroke-width="0.7" stroke-opacity="0.28"/>
+      <line x1="-60" y1="-968" x2="-60" y2="-952" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-968" x2="-40" y2="-952" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-968" x2="40" y2="-952" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-968" x2="60" y2="-952" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-968" x2="-160" y2="-952" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-968" x2="160" y2="-952" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-932" x2="-60" y2="-916" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-932" x2="-40" y2="-916" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-932" x2="40" y2="-916" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-932" x2="60" y2="-916" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-932" x2="-160" y2="-916" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-932" x2="160" y2="-916" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-896" x2="-60" y2="-880" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-896" x2="-40" y2="-880" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-896" x2="40" y2="-880" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-896" x2="60" y2="-880" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-896" x2="-160" y2="-880" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-896" x2="160" y2="-880" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-860" x2="-60" y2="-844" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-860" x2="-40" y2="-844" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-860" x2="40" y2="-844" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-860" x2="60" y2="-844" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-860" x2="-160" y2="-844" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-860" x2="160" y2="-844" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-824" x2="-60" y2="-808" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-824" x2="-40" y2="-808" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-824" x2="40" y2="-808" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-824" x2="60" y2="-808" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-824" x2="-160" y2="-808" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-824" x2="160" y2="-808" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-788" x2="-60" y2="-772" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-788" x2="-40" y2="-772" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-788" x2="40" y2="-772" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-788" x2="60" y2="-772" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-788" x2="-160" y2="-772" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-788" x2="160" y2="-772" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-752" x2="-60" y2="-736" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-752" x2="-40" y2="-736" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-752" x2="40" y2="-736" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-752" x2="60" y2="-736" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-752" x2="-160" y2="-736" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-752" x2="160" y2="-736" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-716" x2="-60" y2="-700" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-716" x2="-40" y2="-700" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-716" x2="40" y2="-700" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-716" x2="60" y2="-700" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-716" x2="-160" y2="-700" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-716" x2="160" y2="-700" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-680" x2="-60" y2="-664" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-680" x2="-40" y2="-664" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-680" x2="40" y2="-664" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-680" x2="60" y2="-664" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-680" x2="-160" y2="-664" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-680" x2="160" y2="-664" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-644" x2="-60" y2="-628" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-644" x2="-40" y2="-628" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-644" x2="40" y2="-628" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-644" x2="60" y2="-628" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-644" x2="-160" y2="-628" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-644" x2="160" y2="-628" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-608" x2="-60" y2="-592" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-608" x2="-40" y2="-592" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-608" x2="40" y2="-592" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-608" x2="60" y2="-592" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-608" x2="-160" y2="-592" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-608" x2="160" y2="-592" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-572" x2="-60" y2="-556" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-572" x2="-40" y2="-556" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-572" x2="40" y2="-556" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-572" x2="60" y2="-556" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-572" x2="-160" y2="-556" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-572" x2="160" y2="-556" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-536" x2="-60" y2="-520" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-536" x2="-40" y2="-520" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-536" x2="40" y2="-520" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-536" x2="60" y2="-520" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-536" x2="-160" y2="-520" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-536" x2="160" y2="-520" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-500" x2="-60" y2="-484" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-500" x2="-40" y2="-484" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-500" x2="40" y2="-484" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-500" x2="60" y2="-484" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-500" x2="-160" y2="-484" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-500" x2="160" y2="-484" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-464" x2="-60" y2="-448" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-464" x2="-40" y2="-448" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-464" x2="40" y2="-448" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-464" x2="60" y2="-448" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-464" x2="-160" y2="-448" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-464" x2="160" y2="-448" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-428" x2="-60" y2="-412" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-428" x2="-40" y2="-412" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-428" x2="40" y2="-412" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-428" x2="60" y2="-412" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-428" x2="-160" y2="-412" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-428" x2="160" y2="-412" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-392" x2="-60" y2="-376" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-392" x2="-40" y2="-376" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-392" x2="40" y2="-376" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-392" x2="60" y2="-376" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-392" x2="-160" y2="-376" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-392" x2="160" y2="-376" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-356" x2="-60" y2="-340" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-356" x2="-40" y2="-340" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-356" x2="40" y2="-340" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-356" x2="60" y2="-340" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-356" x2="-160" y2="-340" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-356" x2="160" y2="-340" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-320" x2="-60" y2="-304" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-320" x2="-40" y2="-304" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-320" x2="40" y2="-304" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-320" x2="60" y2="-304" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-320" x2="-160" y2="-304" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-320" x2="160" y2="-304" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-284" x2="-60" y2="-268" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-284" x2="-40" y2="-268" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-284" x2="40" y2="-268" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-284" x2="60" y2="-268" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-284" x2="-160" y2="-268" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-284" x2="160" y2="-268" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-248" x2="-60" y2="-232" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-248" x2="-40" y2="-232" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-248" x2="40" y2="-232" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-248" x2="60" y2="-232" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-248" x2="-160" y2="-232" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-248" x2="160" y2="-232" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-212" x2="-60" y2="-196" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-212" x2="-40" y2="-196" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-212" x2="40" y2="-196" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-212" x2="60" y2="-196" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-212" x2="-160" y2="-196" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-212" x2="160" y2="-196" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-176" x2="-60" y2="-160" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-176" x2="-40" y2="-160" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-176" x2="40" y2="-160" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-176" x2="60" y2="-160" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-176" x2="-160" y2="-160" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-176" x2="160" y2="-160" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-140" x2="-60" y2="-124" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-140" x2="-40" y2="-124" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-140" x2="40" y2="-124" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-140" x2="60" y2="-124" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-140" x2="-160" y2="-124" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-140" x2="160" y2="-124" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-104" x2="-60" y2="-88" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-104" x2="-40" y2="-88" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-104" x2="40" y2="-88" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-104" x2="60" y2="-88" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-104" x2="-160" y2="-88" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-104" x2="160" y2="-88" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-68" x2="-60" y2="-52" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-68" x2="-40" y2="-52" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-68" x2="40" y2="-52" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-68" x2="60" y2="-52" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-68" x2="-160" y2="-52" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-68" x2="160" y2="-52" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="-32" x2="-60" y2="-16" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="-32" x2="-40" y2="-16" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="-32" x2="40" y2="-16" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="-32" x2="60" y2="-16" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="-32" x2="-160" y2="-16" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="-32" x2="160" y2="-16" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="4" x2="-60" y2="20" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="4" x2="-40" y2="20" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="4" x2="40" y2="20" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="4" x2="60" y2="20" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="4" x2="-160" y2="20" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="4" x2="160" y2="20" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="40" x2="-60" y2="56" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="40" x2="-40" y2="56" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="40" x2="40" y2="56" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="40" x2="60" y2="56" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="40" x2="-160" y2="56" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="40" x2="160" y2="56" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="76" x2="-60" y2="92" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="76" x2="-40" y2="92" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="76" x2="40" y2="92" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="76" x2="60" y2="92" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="76" x2="-160" y2="92" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="76" x2="160" y2="92" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="112" x2="-60" y2="128" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="112" x2="-40" y2="128" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="112" x2="40" y2="128" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="112" x2="60" y2="128" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="112" x2="-160" y2="128" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="112" x2="160" y2="128" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="148" x2="-60" y2="164" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="148" x2="-40" y2="164" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="148" x2="40" y2="164" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="148" x2="60" y2="164" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="148" x2="-160" y2="164" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="148" x2="160" y2="164" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="184" x2="-60" y2="200" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="184" x2="-40" y2="200" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="184" x2="40" y2="200" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="184" x2="60" y2="200" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="184" x2="-160" y2="200" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="184" x2="160" y2="200" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="220" x2="-60" y2="236" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="220" x2="-40" y2="236" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="220" x2="40" y2="236" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="220" x2="60" y2="236" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="220" x2="-160" y2="236" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="220" x2="160" y2="236" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="256" x2="-60" y2="272" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="256" x2="-40" y2="272" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="256" x2="40" y2="272" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="256" x2="60" y2="272" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="256" x2="-160" y2="272" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="256" x2="160" y2="272" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="292" x2="-60" y2="308" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="292" x2="-40" y2="308" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="292" x2="40" y2="308" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="292" x2="60" y2="308" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="292" x2="-160" y2="308" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="292" x2="160" y2="308" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="328" x2="-60" y2="344" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="328" x2="-40" y2="344" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="328" x2="40" y2="344" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="328" x2="60" y2="344" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="328" x2="-160" y2="344" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="328" x2="160" y2="344" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="364" x2="-60" y2="380" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="364" x2="-40" y2="380" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="364" x2="40" y2="380" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="364" x2="60" y2="380" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="364" x2="-160" y2="380" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="364" x2="160" y2="380" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="400" x2="-60" y2="416" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="400" x2="-40" y2="416" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="400" x2="40" y2="416" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="400" x2="60" y2="416" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="400" x2="-160" y2="416" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="400" x2="160" y2="416" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="436" x2="-60" y2="452" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="436" x2="-40" y2="452" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="436" x2="40" y2="452" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="436" x2="60" y2="452" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="436" x2="-160" y2="452" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="436" x2="160" y2="452" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="472" x2="-60" y2="488" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="472" x2="-40" y2="488" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="472" x2="40" y2="488" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="472" x2="60" y2="488" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="472" x2="-160" y2="488" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="472" x2="160" y2="488" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="508" x2="-60" y2="524" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="508" x2="-40" y2="524" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="508" x2="40" y2="524" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="508" x2="60" y2="524" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="508" x2="-160" y2="524" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="508" x2="160" y2="524" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="544" x2="-60" y2="560" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="544" x2="-40" y2="560" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="544" x2="40" y2="560" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="544" x2="60" y2="560" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="544" x2="-160" y2="560" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="544" x2="160" y2="560" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="580" x2="-60" y2="596" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="580" x2="-40" y2="596" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="580" x2="40" y2="596" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="580" x2="60" y2="596" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="580" x2="-160" y2="596" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="580" x2="160" y2="596" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="616" x2="-60" y2="632" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="616" x2="-40" y2="632" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="616" x2="40" y2="632" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="616" x2="60" y2="632" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="616" x2="-160" y2="632" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="616" x2="160" y2="632" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="652" x2="-60" y2="668" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="652" x2="-40" y2="668" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="652" x2="40" y2="668" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="652" x2="60" y2="668" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="652" x2="-160" y2="668" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="652" x2="160" y2="668" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="688" x2="-60" y2="704" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="688" x2="-40" y2="704" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="688" x2="40" y2="704" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="688" x2="60" y2="704" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="688" x2="-160" y2="704" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="688" x2="160" y2="704" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="724" x2="-60" y2="740" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="724" x2="-40" y2="740" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="724" x2="40" y2="740" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="724" x2="60" y2="740" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="724" x2="-160" y2="740" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="724" x2="160" y2="740" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="760" x2="-60" y2="776" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="760" x2="-40" y2="776" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="760" x2="40" y2="776" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="760" x2="60" y2="776" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="760" x2="-160" y2="776" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="760" x2="160" y2="776" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="796" x2="-60" y2="812" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="796" x2="-40" y2="812" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="796" x2="40" y2="812" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="796" x2="60" y2="812" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="796" x2="-160" y2="812" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="796" x2="160" y2="812" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="832" x2="-60" y2="848" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="832" x2="-40" y2="848" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="832" x2="40" y2="848" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="832" x2="60" y2="848" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="832" x2="-160" y2="848" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="832" x2="160" y2="848" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="868" x2="-60" y2="884" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="868" x2="-40" y2="884" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="868" x2="40" y2="884" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="868" x2="60" y2="884" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="868" x2="-160" y2="884" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="868" x2="160" y2="884" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="904" x2="-60" y2="920" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="904" x2="-40" y2="920" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="904" x2="40" y2="920" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="904" x2="60" y2="920" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="904" x2="-160" y2="920" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="904" x2="160" y2="920" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-60" y1="940" x2="-60" y2="956" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-40" y1="940" x2="-40" y2="956" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="40" y1="940" x2="40" y2="956" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="60" y1="940" x2="60" y2="956" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="-160" y1="940" x2="-160" y2="956" stroke-width="0.8" stroke-opacity="0.4"/>
+      <line x1="160" y1="940" x2="160" y2="956" stroke-width="0.8" stroke-opacity="0.4"/>
+    </g>
+  </g>
+  <g class="starfield">
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(214.8 -801.7) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:0.00s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(538.7 -641.9) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:0.37s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(748.7 -398.1) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:0.74s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(825.5 -28.8) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:1.11s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(793.1 288.7) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:1.48s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(589.0 589.0) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:1.85s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(318.4 788.1) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:2.22s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-28.9 827.5) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:2.59s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-355.8 763.1) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:2.96s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-621.3 559.4) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:3.33s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-806.5 262.0) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:3.70s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-826.8 -72.3) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:0.07s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-745.2 -396.2) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:0.44s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-509.2 -651.7) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:0.81s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-217.7 -812.3) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:1.18s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(119.7 -851.6) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:1.55s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(472.7 -728.0) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:1.92s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(700.4 -490.4) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:2.29s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(852.9 -181.3) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:2.66s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(839.3 178.4) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:3.03s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(682.4 533.2) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:3.40s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(400.9 754.0) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:3.77s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(60.7 867.9) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:0.14s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-293.8 807.2) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:0.51s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-602.3 623.7) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:0.88s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-790.9 319.5) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:1.25s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-868.5 -30.3) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:1.62s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-770.3 -375.7) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:1.99s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-556.0 -662.6) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:2.36s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-177.1 -833.4) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:2.73s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(307.2 -760.3) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:3.10s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(768.7 -279.8) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:3.47s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(725.8 385.9) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:3.84s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(198.1 794.7) scale(1.09)" fill="#7dd3fc" opacity="0.7" class="twinkle" style="animation-delay:0.21s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-459.1 680.6) scale(1.27)" fill="#fdba74" opacity="0.7" class="twinkle" style="animation-delay:0.58s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-810.0 113.8) scale(0.55)" fill="#e0f2fe" opacity="0.7" class="twinkle" style="animation-delay:0.95s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-630.5 -529.0) scale(0.73)" fill="#fde68a" opacity="0.7" class="twinkle" style="animation-delay:1.32s"/>
+    <path d="M 0 -7 L 1.6 -2.1 L 6.8 -2.1 L 2.6 1.1 L 4.2 6.2 L 0 3.1 L -4.2 6.2 L -2.6 1.1 L -6.8 -2.1 L -1.6 -2.1 Z" transform="translate(-28.6 -819.5) scale(0.91)" fill="#c4b5fd" opacity="0.7" class="twinkle" style="animation-delay:1.69s"/>
+  </g>
+  <g class="tech-rings">
+    <circle cx="0" cy="0" r="860" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-opacity="0.35" stroke-dasharray="8 12" class="radar-ring"/>
+    <circle cx="0" cy="0" r="900" fill="none" stroke="#f97316" stroke-width="1.0" stroke-opacity="0.28" stroke-dasharray="4 10" class="radar-ring"/>
+    <circle cx="0" cy="0" r="930" fill="none" stroke="#38bdf8" stroke-width="1.4" stroke-opacity="0.4" stroke-dasharray="2 8" class="radar-ring"/>
+    <circle cx="0" cy="0" r="955" fill="none" stroke="#fbbf24" stroke-width="1.1" stroke-opacity="0.3" stroke-dasharray="1 6" class="radar-ring"/>
+  </g>
+  <g class="medallion-bezel">
+    <circle cx="0" cy="0" r="148" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-opacity="0.55" filter="url(#neonGlow)"/>
+    <circle cx="0" cy="0" r="142" fill="none" stroke="#fbbf24" stroke-width="3.2" stroke-opacity="0.9" filter="url(#strongGoldGlow)"/>
+    <circle cx="0" cy="0" r="136" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-opacity="0.7"/>
+  </g>
+  <g class="crosshair">
+    <line x1="-955" y1="0" x2="-150" y2="0" stroke="url(#crossCyan)" stroke-width="2.2"/>
+    <line x1="150" y1="0" x2="955" y2="0" stroke="url(#crossOrange)" stroke-width="2.2"/>
+    <line x1="0" y1="-955" x2="0" y2="-150" stroke="url(#crossOrange)" stroke-width="2.2"/>
+    <line x1="0" y1="150" x2="0" y2="955" stroke="url(#crossCyan)" stroke-width="2.2"/>
+  </g>
+  <g id="decorRotor">
+  <g class="light-streaks">
+    <path d="M 87.8 -803.2 Q 197.2 -806.2 196.5 -835.2" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 223.4 -776.5 Q 123.4 -820.8 135.0 -847.3" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 388.7 -708.4 Q 405.6 -724.1 318.0 -796.9" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 495.3 -638.4 Q 503.1 -660.2 604.7 -608.7" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 627.9 -508.6 Q 707.6 -433.8 727.6 -454.8" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 710.5 -384.9 Q 671.9 -487.2 699.0 -497.6" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 783.0 -199.6 Q 806.0 -198.0 799.4 -311.7" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 806.3 -52.7 Q 827.7 -61.3 856.6 48.8" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 794.4 147.8 Q 789.2 257.1 818.1 258.6" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 732.5 341.0 Q 749.4 356.8 816.2 264.6" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M 617.1 521.6 Q 558.6 613.9 582.9 629.6" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M 494.4 639.1 Q 589.2 584.6 603.8 609.6" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M 285.6 755.8 Q 286.6 778.9 398.9 759.7" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M 100.2 801.8 Q 110.1 822.7 1.8 858.0" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M -139.0 796.0 Q -248.3 792.0 -249.5 820.9" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M -302.4 749.3 Q -207.5 803.6 -221.7 828.9" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M -503.2 632.2 Q -522.6 644.8 -448.6 731.4" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M -631.0 504.7 Q -643.6 524.1 -730.4 450.2" fill="none" stroke="url(#streakOrange)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowOrange)"/>
+    <path d="M -764.3 262.2 Q -787.4 262.5 -771.6 375.3" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -799.4 117.7 Q -820.1 128.1 -857.8 20.6" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -802.4 -95.1 Q -804.4 -204.5 -833.4 -204.1" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -754.6 -288.8 Q -772.6 -303.4 -832.7 -206.7" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -699.8 -403.9 Q -722.4 -408.6 -685.3 -516.3" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -587.9 -554.3 Q -524.4 -643.3 -547.9 -660.3" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -410.7 -695.8 Q -415.6 -718.4 -522.9 -680.2" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -216.1 -778.6 Q -115.7 -821.9 -127.1 -848.5" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+    <path d="M -90.9 -802.9 Q -200.3 -805.5 -199.7 -834.4" fill="none" stroke="url(#streakCyan)" stroke-width="2.6" stroke-linecap="round" filter="url(#streakGlow)" marker-end="url(#arrowCyan)"/>
+  </g>
+  <g class="logo-ring">
+    <g class="logo-badge" transform="translate(13.05 -871.90)" filter="url(#strongGoldGlow)">
+      <circle r="13.2" fill="#070b14" stroke="#fde68a" stroke-width="2.3" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">OH</text>
+    </g>
+    <g class="logo-badge" transform="translate(41.02 -913.08)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TOL</text>
+    </g>
+    <g class="logo-badge" transform="translate(65.18 -869.56)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BUF</text>
+    </g>
+    <g class="logo-badge" transform="translate(95.57 -908.99)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">OHI</text>
+    </g>
+    <g class="logo-badge" transform="translate(117.08 -864.10)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">BGSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(149.77 -901.65)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NIU</text>
+    </g>
+    <g class="logo-badge" transform="translate(168.57 -855.55)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WMU</text>
+    </g>
+    <g class="logo-badge" transform="translate(203.44 -891.07)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CMU</text>
+    </g>
+    <g class="logo-badge" transform="translate(219.45 -843.94)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">EMU</text>
+    </g>
+    <g class="logo-badge" transform="translate(256.38 -877.31)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">BALL</text>
+    </g>
+    <g class="logo-badge" transform="translate(269.54 -829.30)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">AKR</text>
+    </g>
+    <g class="logo-badge" transform="translate(308.40 -860.40)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">KENT</text>
+    </g>
+    <g class="logo-badge" transform="translate(318.66 -811.69)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#06b6d4" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UMA</text>
+    </g>
+    <g class="logo-badge" transform="translate(352.58 -797.54)" filter="url(#strongGoldGlow)">
+      <circle r="13.2" fill="#070b14" stroke="#fde68a" stroke-width="2.3" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">DEL</text>
+    </g>
+    <g class="logo-badge" transform="translate(394.41 -824.52)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">JSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(399.66 -775.02)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LIB</text>
+    </g>
+    <g class="logo-badge" transform="translate(443.03 -799.45)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WKU</text>
+    </g>
+    <g class="logo-badge" transform="translate(445.31 -749.72)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">SHSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(490.06 -771.52)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LT</text>
+    </g>
+    <g class="logo-badge" transform="translate(489.36 -721.74)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">NMSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(535.34 -740.82)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">UTEP</text>
+    </g>
+    <g class="logo-badge" transform="translate(531.66 -691.18)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">MTSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(578.69 -707.47)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FIU</text>
+    </g>
+    <g class="logo-badge" transform="translate(572.05 -658.13)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">KEN</text>
+    </g>
+    <g class="logo-badge" transform="translate(619.98 -671.58)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#0ea5e9" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">MOST</text>
+    </g>
+    <g class="logo-badge" transform="translate(617.96 -615.23)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ARM</text>
+    </g>
+    <g class="logo-badge" transform="translate(666.73 -625.19)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NAV</text>
+    </g>
+    <g class="logo-badge" transform="translate(653.66 -577.16)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MEM</text>
+    </g>
+    <g class="logo-badge" transform="translate(702.94 -584.19)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TUL</text>
+    </g>
+    <g class="logo-badge" transform="translate(687.01 -537.03)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">UTSA</text>
+    </g>
+    <g class="logo-badge" transform="translate(736.63 -541.09)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UNT</text>
+    </g>
+    <g class="logo-badge" transform="translate(717.91 -494.97)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">USF</text>
+    </g>
+    <g class="logo-badge" transform="translate(767.67 -496.06)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ECU</text>
+    </g>
+    <g class="logo-badge" transform="translate(746.23 -451.13)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">RIC</text>
+    </g>
+    <g class="logo-badge" transform="translate(795.97 -449.24)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CHA</text>
+    </g>
+    <g class="logo-badge" transform="translate(771.88 -405.68)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FAU</text>
+    </g>
+    <g class="logo-badge" transform="translate(821.42 -400.82)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TEM</text>
+    </g>
+    <g class="logo-badge" transform="translate(794.77 -358.78)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TUL</text>
+    </g>
+    <g class="logo-badge" transform="translate(843.93 -350.97)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#14b8a6" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UAB</text>
+    </g>
+    <g class="logo-badge" transform="translate(818.54 -300.62)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">APP</text>
+    </g>
+    <g class="logo-badge" transform="translate(867.01 -289.28)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">JMU</text>
+    </g>
+    <g class="logo-badge" transform="translate(835.06 -251.11)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CCU</text>
+    </g>
+    <g class="logo-badge" transform="translate(882.77 -236.90)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">GASO</text>
+    </g>
+    <g class="logo-badge" transform="translate(848.59 -200.71)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MAR</text>
+    </g>
+    <g class="logo-badge" transform="translate(895.36 -183.67)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ODU</text>
+    </g>
+    <g class="logo-badge" transform="translate(859.07 -149.59)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">GSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(904.74 -129.78)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LOU</text>
+    </g>
+    <g class="logo-badge" transform="translate(866.48 -97.93)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TRO</text>
+    </g>
+    <g class="logo-badge" transform="translate(910.88 -75.42)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">USA</text>
+    </g>
+    <g class="logo-badge" transform="translate(870.79 -45.92)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">TXST</text>
+    </g>
+    <g class="logo-badge" transform="translate(913.76 -20.80)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">ARST</text>
+    </g>
+    <g class="logo-badge" transform="translate(871.98 6.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">USM</text>
+    </g>
+    <g class="logo-badge" transform="translate(913.37 33.90)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#2dd4bf" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ULM</text>
+    </g>
+    <g class="logo-badge" transform="translate(869.26 69.03)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">AFA</text>
+    </g>
+    <g class="logo-badge" transform="translate(908.56 99.59)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">UNLV</text>
+    </g>
+    <g class="logo-badge" transform="translate(863.58 120.91)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UNM</text>
+    </g>
+    <g class="logo-badge" transform="translate(900.97 153.76)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WYO</text>
+    </g>
+    <g class="logo-badge" transform="translate(854.80 172.35)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">SJSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(890.16 207.39)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NEV</text>
+    </g>
+    <g class="logo-badge" transform="translate(842.96 223.18)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">HAW</text>
+    </g>
+    <g class="logo-badge" transform="translate(876.16 260.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#38bdf8" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">NDSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(824.70 283.30)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(855.14 322.68)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">ORST</text>
+    </g>
+    <g class="logo-badge" transform="translate(806.27 332.13)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(834.31 373.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">SDSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(784.96 379.77)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">FRES</text>
+    </g>
+    <g class="logo-badge" transform="translate(810.49 422.50)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(760.83 426.05)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">USU</text>
+    </g>
+    <g class="logo-badge" transform="translate(783.76 470.23)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#6366f1" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">TXST</text>
+    </g>
+    <g class="logo-badge" transform="translate(728.18 479.73)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">GEO</text>
+    </g>
+    <g class="logo-badge" transform="translate(747.86 525.45)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TEX</text>
+    </g>
+    <g class="logo-badge" transform="translate(698.18 522.43)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ALA</text>
+    </g>
+    <g class="logo-badge" transform="translate(715.09 569.25)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(665.67 563.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TEN</text>
+    </g>
+    <g class="logo-badge" transform="translate(679.76 611.00)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">MISS</text>
+    </g>
+    <g class="logo-badge" transform="translate(630.79 602.07)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">OKL</text>
+    </g>
+    <g class="logo-badge" transform="translate(641.99 650.57)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">A&amp;M</text>
+    </g>
+    <g class="logo-badge" transform="translate(593.64 638.73)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MIS</text>
+    </g>
+    <g class="logo-badge" transform="translate(601.92 687.81)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FLO</text>
+    </g>
+    <g class="logo-badge" transform="translate(554.37 673.10)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">AUB</text>
+    </g>
+    <g class="logo-badge" transform="translate(559.70 722.59)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SC</text>
+    </g>
+    <g class="logo-badge" transform="translate(513.11 705.05)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">KEN</text>
+    </g>
+    <g class="logo-badge" transform="translate(515.47 754.78)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ARK</text>
+    </g>
+    <g class="logo-badge" transform="translate(470.01 734.49)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">MSST</text>
+    </g>
+    <g class="logo-badge" transform="translate(469.39 784.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f97316" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">VAN</text>
+    </g>
+    <g class="logo-badge" transform="translate(415.90 766.43)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">OSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(411.70 816.03)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ORE</text>
+    </g>
+    <g class="logo-badge" transform="translate(369.31 789.93)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">PSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(362.15 839.19)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MIC</text>
+    </g>
+    <g class="logo-badge" transform="translate(321.39 810.61)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">IND</text>
+    </g>
+    <g class="logo-badge" transform="translate(311.30 859.36)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">USC</text>
+    </g>
+    <g class="logo-badge" transform="translate(272.32 828.39)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">UCLA</text>
+    </g>
+    <g class="logo-badge" transform="translate(259.33 876.44)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WAS</text>
+    </g>
+    <g class="logo-badge" transform="translate(222.28 843.19)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">IOW</text>
+    </g>
+    <g class="logo-badge" transform="translate(206.44 890.38)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WIS</text>
+    </g>
+    <g class="logo-badge" transform="translate(171.44 854.98)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NEB</text>
+    </g>
+    <g class="logo-badge" transform="translate(152.80 901.14)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ILL</text>
+    </g>
+    <g class="logo-badge" transform="translate(119.99 863.71)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MIN</text>
+    </g>
+    <g class="logo-badge" transform="translate(98.62 908.66)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(68.11 869.34)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MAR</text>
+    </g>
+    <g class="logo-badge" transform="translate(44.09 912.94)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">RUT</text>
+    </g>
+    <g class="logo-badge" transform="translate(15.98 871.85)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NOR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-10.60 913.94)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#ea580c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">PUR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-46.85 870.74)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UTA</text>
+    </g>
+    <g class="logo-badge" transform="translate(-76.39 910.80)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BYU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-98.85 866.38)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TTU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-130.74 904.60)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">KSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-150.50 858.91)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ISU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-184.62 895.16)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ASU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-201.61 848.37)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">COL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-237.84 882.51)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TCU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-252.00 834.79)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BAY</text>
+    </g>
+    <g class="logo-badge" transform="translate(-290.21 866.70)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">OKS</text>
+    </g>
+    <g class="logo-badge" transform="translate(-301.49 818.22)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">KAN</text>
+    </g>
+    <g class="logo-badge" transform="translate(-341.53 847.79)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WVU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-349.90 798.72)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UCF</text>
+    </g>
+    <g class="logo-badge" transform="translate(-391.64 825.84)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CIN</text>
+    </g>
+    <g class="logo-badge" transform="translate(-397.05 776.36)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">HOU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-440.34 800.93)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#fb923c" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ARI</text>
+    </g>
+    <g class="logo-badge" transform="translate(-451.93 745.75)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-496.87 767.15)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CLE</text>
+    </g>
+    <g class="logo-badge" transform="translate(-495.73 717.38)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-541.88 736.05)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WF</text>
+    </g>
+    <g class="logo-badge" transform="translate(-537.76 686.44)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SMU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-584.94 702.31)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LOU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-577.86 653.04)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UNC</text>
+    </g>
+    <g class="logo-badge" transform="translate(-625.90 666.06)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NCS</text>
+    </g>
+    <g class="logo-badge" transform="translate(-615.89 617.30)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">VT</text>
+    </g>
+    <g class="logo-badge" transform="translate(-664.63 627.43)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">DUK</text>
+    </g>
+    <g class="logo-badge" transform="translate(-651.71 579.36)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">PIT</text>
+    </g>
+    <g class="logo-badge" transform="translate(-700.97 586.55)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">GT</text>
+    </g>
+    <g class="logo-badge" transform="translate(-685.20 539.33)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SYR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-734.80 543.56)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BC</text>
+    </g>
+    <g class="logo-badge" transform="translate(-716.24 497.38)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">VIR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-766.00 498.63)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CAL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-744.71 453.64)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#f59e0b" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">STA</text>
+    </g>
+    <g class="logo-badge" transform="translate(-763.16 421.86)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#a855f7" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ND</text>
+    </g>
+    <g class="logo-badge" transform="translate(-812.80 418.04)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#a855f7" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UCO</text>
+    </g>
+    <g class="logo-badge" transform="translate(-791.56 365.81)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">VIL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-840.79 358.43)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UNH</text>
+    </g>
+    <g class="logo-badge" transform="translate(-812.03 317.80)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">W&amp;M</text>
+    </g>
+    <g class="logo-badge" transform="translate(-860.73 307.49)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">RIC</text>
+    </g>
+    <g class="logo-badge" transform="translate(-829.58 268.65)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">URI</text>
+    </g>
+    <g class="logo-badge" transform="translate(-877.58 255.45)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ELO</text>
+    </g>
+    <g class="logo-badge" transform="translate(-844.17 218.55)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">TOW</text>
+    </g>
+    <g class="logo-badge" transform="translate(-891.29 202.49)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MAI</text>
+    </g>
+    <g class="logo-badge" transform="translate(-855.73 167.65)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SBU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-901.80 148.81)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MON</text>
+    </g>
+    <g class="logo-badge" transform="translate(-864.23 116.16)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CAM</text>
+    </g>
+    <g class="logo-badge" transform="translate(-909.09 94.60)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">HAM</text>
+    </g>
+    <g class="logo-badge" transform="translate(-869.63 64.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">A&amp;T</text>
+    </g>
+    <g class="logo-badge" transform="translate(-913.12 40.04)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#10b981" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BRY</text>
+    </g>
+    <g class="logo-badge" transform="translate(-872.00 1.47)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">SDSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-913.64 -25.81)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">USD</text>
+    </g>
+    <g class="logo-badge" transform="translate(-870.52 -50.70)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UND</text>
+    </g>
+    <g class="logo-badge" transform="translate(-910.45 -80.42)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UNI</text>
+    </g>
+    <g class="logo-badge" transform="translate(-865.93 -102.69)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">ILST</text>
+    </g>
+    <g class="logo-badge" transform="translate(-904.01 -134.74)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SIU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-858.24 -154.30)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">YSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-894.33 -188.58)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">INST</text>
+    </g>
+    <g class="logo-badge" transform="translate(-847.47 -205.37)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#34d399" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MUR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-838.07 -240.89)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MON</text>
+    </g>
+    <g class="logo-badge" transform="translate(-870.48 -278.67)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">MONT</text>
+    </g>
+    <g class="logo-badge" transform="translate(-822.15 -290.60)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">IDA</text>
+    </g>
+    <g class="logo-badge" transform="translate(-852.25 -330.24)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">UCD</text>
+    </g>
+    <g class="logo-badge" transform="translate(-803.30 -339.26)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SAC</text>
+    </g>
+    <g class="logo-badge" transform="translate(-830.97 -380.63)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WEB</text>
+    </g>
+    <g class="logo-badge" transform="translate(-781.57 -386.70)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">EWU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-806.71 -429.66)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NAU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-757.03 -432.77)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">PSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-779.57 -477.15)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">ISU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-729.79 -477.28)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CP</text>
+    </g>
+    <g class="logo-badge" transform="translate(-749.63 -522.93)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#059669" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">UNCO</text>
+    </g>
+    <g class="logo-badge" transform="translate(-693.52 -528.59)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">HAR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-710.02 -575.56)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">YAL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-660.66 -569.13)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">PRI</text>
+    </g>
+    <g class="logo-badge" transform="translate(-674.32 -617.00)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">PEN</text>
+    </g>
+    <g class="logo-badge" transform="translate(-625.43 -607.63)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">DAR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-636.20 -656.23)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">COR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-587.96 -643.96)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BRO</text>
+    </g>
+    <g class="logo-badge" transform="translate(-595.81 -693.12)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#047857" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">COL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-540.06 -684.63)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">JKST</text>
+    </g>
+    <g class="logo-badge" transform="translate(-544.35 -734.22)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">FAMU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-498.14 -715.71)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SOU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-499.45 -765.47)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">GRAM</text>
+    </g>
+    <g class="logo-badge" transform="translate(-454.43 -744.23)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">ALST</text>
+    </g>
+    <g class="logo-badge" transform="translate(-452.76 -793.98)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="5.2">SCST</text>
+    </g>
+    <g class="logo-badge" transform="translate(-409.10 -770.08)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">HOW</text>
+    </g>
+    <g class="logo-badge" transform="translate(-404.46 -819.64)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NCC</text>
+    </g>
+    <g class="logo-badge" transform="translate(-362.30 -793.17)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MOR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-354.70 -842.37)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#16a34a" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">NSU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-304.24 -817.20)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FUR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-293.12 -865.72)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">CHA</text>
+    </g>
+    <g class="logo-badge" transform="translate(-254.81 -833.94)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">MER</text>
+    </g>
+    <g class="logo-badge" transform="translate(-240.80 -881.71)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WCU</text>
+    </g>
+    <g class="logo-badge" transform="translate(-204.46 -847.69)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">SAM</text>
+    </g>
+    <g class="logo-badge" transform="translate(-187.63 -894.53)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">WOF</text>
+    </g>
+    <g class="logo-badge" transform="translate(-153.39 -858.40)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">HC</text>
+    </g>
+    <g class="logo-badge" transform="translate(-133.78 -904.16)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LAF</text>
+    </g>
+    <g class="logo-badge" transform="translate(-101.76 -866.04)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">LEH</text>
+    </g>
+    <g class="logo-badge" transform="translate(-79.45 -910.54)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">FOR</text>
+    </g>
+    <g class="logo-badge" transform="translate(-49.77 -870.58)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">COL</text>
+    </g>
+    <g class="logo-badge" transform="translate(-24.84 -913.66)">
+      <circle r="13.2" fill="#070b14" stroke="#e2e8f0" stroke-width="1.15" stroke-opacity="0.95"/>
+      <circle r="11.2" fill="#22c55e" fill-opacity="0.95"/>
+      <circle r="11.2" fill="url(#badgeSheen)" />
+      <text y="0" dy="0.35em" text-anchor="middle" class="badge-ini" font-size="6.4">BUC</text>
+    </g>
+  </g>
+  </g>
+  <g class="teams-rail">
+    <text x="-948" y="0" transform="rotate(-90 -948 0)" text-anchor="middle" class="teams-label">TEAMS</text>
+    <text x="948" y="0" transform="rotate(90 948 0)" text-anchor="middle" class="teams-label">TEAMS</text>
+  </g>
+</g>
+
       <g id="pinwheelGroup"></g>
     </g>
   </svg>
 </div>
 
 <script>
+
+
 const DATA = {
   name: "NCAA Division I Football",
   subdivisions: [
@@ -463,6 +2402,8 @@ const DATA = {
 const HIGHLIGHT_TEAMS = new Set(["Miami (OH)", "Delaware"]);
 const viewport = document.getElementById("viewport");
 const pinwheelGroup = document.getElementById("pinwheelGroup");
+const decorRotor = document.getElementById("decorRotor");
+const badgeLabels = Array.from(document.querySelectorAll("#decorRotor .badge-ini"));
 
 const DEFAULT_SCALE = 0.94, MIN_SCALE = 0.25, MAX_SCALE = 24;
 let scale = DEFAULT_SCALE;
@@ -472,20 +2413,30 @@ let rotation = 0;
 let spinning = false;
 let highlightBowl = true;
 let lastLabelRotation = NaN;
+let inertia = 0;            // deg/frame left over after a drag-rotate release
+let petalLabels = [];       // <text> elements that ride on a petal centre line
+let hubLabels = [];
+let petalSeq = 0;
+const CAP_RATIO = 0.74;     // approx cap-height / font-size for the label face
+
+function normAngle(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
 
 function updateTransform() {
   viewport.setAttribute("transform", `translate(${translateX}, ${translateY}) scale(${scale})`);
   pinwheelGroup.setAttribute("transform", `rotate(${rotation})`);
+  if (decorRotor) decorRotor.setAttribute("transform", `rotate(${rotation})`);
   if (lastLabelRotation !== rotation) {
-    pinwheelGroup.querySelectorAll("[data-label-angle]").forEach(el => {
-      const base = Number(el.getAttribute("data-label-angle"));
-      const screenAngle = ((base + rotation + 180) % 360 + 360) % 360 - 180;
-      const flip = screenAngle > 90 || screenAngle < -90 ? 180 : 0;
-      el.setAttribute("transform", `rotate(${base + flip}, ${el.getAttribute("x")}, ${el.getAttribute("y")})`);
-    });
-    pinwheelGroup.querySelectorAll("[data-hub-label]").forEach(el => {
-      el.setAttribute("transform", `rotate(${-rotation})`);
-    });
+    // Petal labels stay upright: turn them 180° when the petal's direction would make them upside-down
+    for (const el of petalLabels) {
+      const flip = Math.abs(normAngle(el._dir + rotation)) > 90;
+      if (flip !== el._flip) {
+        el._flip = flip;
+        el.setAttribute("transform", `rotate(${el._dir + (flip ? 180 : 0)}, ${el._x}, ${el._y})`);
+      }
+    }
+    const upright = `rotate(${-rotation})`;
+    for (const el of hubLabels) el.setAttribute("transform", upright);
+    for (const el of badgeLabels) el.setAttribute("transform", upright);
     lastLabelRotation = rotation;
   }
   const readout = document.getElementById("zoomReadout");
@@ -521,10 +2472,89 @@ function describeCurvedPinwheelBlade(rIn, rOut, startAngle, endAngle, skewDeg = 
   ].join(" ");
 }
 
+// Centre line of a blade: the exact average of its two curved edges (a quadratic Bezier).
+// Returns its midpoint, its direction there, and its length
+function bladeCenterline(rIn, rOut, startAngle, endAngle, skewDeg) {
+  const sIn = polarToCartesian(rIn, startAngle), eIn = polarToCartesian(rIn, endAngle);
+  const sOut = polarToCartesian(rOut, startAngle + skewDeg), eOut = polarToCartesian(rOut, endAngle + skewDeg);
+  const rMid = (rIn + rOut) * 0.52;
+  const c1 = polarToCartesian(rMid, endAngle + skewDeg * 0.35), c2 = polarToCartesian(rMid, startAngle + skewDeg * 0.35);
+  const p0 = { x: (sIn.x + eIn.x) / 2, y: (sIn.y + eIn.y) / 2 };
+  const p1 = { x: (sOut.x + eOut.x) / 2, y: (sOut.y + eOut.y) / 2 };
+  const c = { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 };
+  const mid = { x: 0.25 * p0.x + 0.5 * c.x + 0.25 * p1.x, y: 0.25 * p0.y + 0.5 * c.y + 0.25 * p1.y };
+  let len = 0, prev = p0;
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24, u = 1 - t;
+    const q = { x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x, y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y };
+    len += Math.hypot(q.x - prev.x, q.y - prev.y); prev = q;
+  }
+  return {
+    x: mid.x, y: mid.y,
+    dir: Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI,
+    rMid: Math.hypot(mid.x, mid.y),
+    len
+  };
+}
+
+// Centre of a ring sector label: the arc midpoint, reading clockwise along the ring
+function ringCenterline(r, midAngle, halfSpan) {
+  const m = polarToCartesian(r, midAngle);
+  return {
+    x: m.x, y: m.y,
+    dir: midAngle,
+    rMid: r,
+    len: r * 2 * halfSpan * Math.PI / 180
+  };
+}
+
 function createSvgEl(tag, attrs) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;
+}
+
+// A label that lives *inside* a petal: centred on the petal, aligned with its sweep, clipped to its outline
+function addPetalLabel(parent, defs, petalD, geom, text, o) {
+  const id = "pl" + (petalSeq++);
+  const clip = createSvgEl("clipPath", { id: id + "c" });
+  clip.appendChild(createSvgEl("path", { d: petalD }));
+  defs.appendChild(clip);
+  const g = createSvgEl("g", { "clip-path": `url(#${id}c)`, "pointer-events": "none" });
+  const t = createSvgEl("text", {
+    x: geom.x, y: geom.y,
+    transform: `rotate(${geom.dir}, ${geom.x}, ${geom.y})`,
+    "text-anchor": "middle",
+    dy: "0.35em",
+    "font-size": o.maxFs,
+    "font-weight": o.weight,
+    fill: o.fill,
+    class: "petal-label" + (o.cls ? " " + o.cls : ""),
+    "pointer-events": "none"
+  });
+  t.textContent = text;
+  g.appendChild(t);
+  parent.appendChild(g);
+  t._x = geom.x; t._y = geom.y; t._dir = geom.dir; t._flip = false;
+  t._fit = { maxFs: o.maxFs, minFs: o.minFs || 4.5, len: geom.len, fill: o.fill_ratio || 0.68, widthAt: o.widthAt };
+  petalLabels.push(t);
+  return g;
+}
+
+// Size every label to its petal: as large as the petal's narrowest covered part allows, and never longer than the petal
+function fitPetalLabels() {
+  for (const t of petalLabels) {
+    const f = t._fit;
+    t.setAttribute("font-size", f.maxFs);
+    const k = (t.getComputedTextLength() || f.maxFs * 4) / f.maxFs;   // text length per unit font size
+    let fs = f.maxFs;
+    for (let i = 0; i < 4; i++) {
+      const byWidth = f.widthAt(k * fs / 2) * f.fill / CAP_RATIO;
+      const byLen = f.len * 0.9 / k;
+      fs = Math.max(f.minFs, Math.min(f.maxFs, byWidth, byLen));
+    }
+    t.setAttribute("font-size", fs.toFixed(2));
+  }
 }
 
 function showInfo(tier, title, desc, teams = []) {
@@ -544,6 +2574,10 @@ function showInfo(tier, title, desc, teams = []) {
 function buildPinwheel() {
   pinwheelGroup.innerHTML = "";
   lastLabelRotation = NaN;
+  petalLabels = [];
+  petalSeq = 0;
+  const defs = createSvgEl("defs", {});
+  pinwheelGroup.appendChild(defs);
 
   // Decorative stadium yard-line ticks around outer perimeter
   for (let deg = 0; deg < 360; deg += 3) {
@@ -586,8 +2620,9 @@ function buildPinwheel() {
 
     // Ring 2: Swept Conference Turbine Blade (r: 235 to 415)
     const confSkew = 9;
+    const confD = describeCurvedPinwheelBlade(235, 415, start, end, confSkew);
     const confPath = createSvgEl("path", {
-      d: describeCurvedPinwheelBlade(235, 415, start, end, confSkew),
+      d: confD,
       fill: conf.color,
       "fill-opacity": "0.86",
       stroke: "#e0f2fe",
@@ -601,23 +2636,13 @@ function buildPinwheel() {
     });
     pinwheelGroup.appendChild(confPath);
 
-    // Conference Label
-    const midConf = (start + end) / 2 + confSkew * 0.52;
-    const labelPos = polarToCartesian(325, midConf);
-    const rotAngle = midConf - 90;
-    const confLabel = createSvgEl("text", {
-      x: labelPos.x,
-      y: labelPos.y,
-      fill: "#ffffff",
-      "font-size": span > 18 ? "15" : "12",
-      "font-weight": "800",
-      "text-anchor": "middle",
-      "dominant-baseline": "middle",
-      "pointer-events": "none",
-      "data-label-angle": rotAngle
+    // Conference label: engraved into the conference petal, along its centre line
+    const confGeom = bladeCenterline(235, 415, start, end, confSkew);
+    const confSpanRad = (end - start) * Math.PI / 180;
+    confPath._label = addPetalLabel(pinwheelGroup, defs, confD, confGeom, conf.name.split(" (")[0], {
+      maxFs: span > 18 ? 17 : 14, weight: "700", fill: "#ffffff", cls: "conf-label", fill_ratio: 0.56,
+      widthAt: half => confSpanRad * Math.max(240, confGeom.rMid - half * 0.95) * 0.9
     });
-    confLabel.textContent = conf.name.split(" (")[0];
-    pinwheelGroup.appendChild(confLabel);
 
     // Ring 3: Swept Individual Team Blades (r: 425 to 815)
     const teamGap = 0.2;
@@ -628,9 +2653,10 @@ function buildPinwheel() {
     conf.teams.forEach(team => {
       const tEnd = tAngle + teamSpan;
       const isBowlTeam = HIGHLIGHT_TEAMS.has(team);
+      const teamD = describeCurvedPinwheelBlade(425, 815, tAngle, tEnd, teamSkew);
 
       const teamPath = createSvgEl("path", {
-        d: describeCurvedPinwheelBlade(425, 815, tAngle, tEnd, teamSkew),
+        d: teamD,
         fill: (highlightBowl && isBowlTeam) ? "url(#goldBlade)" : conf.color,
         "fill-opacity": (highlightBowl && isBowlTeam) ? "1" : "0.38",
         stroke: (highlightBowl && isBowlTeam) ? "#fef08a" : conf.color,
@@ -650,24 +2676,15 @@ function buildPinwheel() {
       });
       pinwheelGroup.appendChild(teamPath);
 
-      // Team Text Label
-      const midTeam = (tAngle + tEnd) / 2 + teamSkew * 0.52;
-      const tPos = polarToCartesian(620, midTeam);
-      const tRot = midTeam - 90;
-
-      const tLabel = createSvgEl("text", {
-        x: tPos.x,
-        y: tPos.y,
-        fill: (highlightBowl && isBowlTeam) ? "#090d16" : "#f8fafc",
-        "font-size": (highlightBowl && isBowlTeam) ? "14" : "11",
-        "font-weight": (highlightBowl && isBowlTeam) ? "900" : "600",
-        "text-anchor": "middle",
-        "dominant-baseline": "middle",
-        "pointer-events": "none",
-        "data-label-angle": tRot
+      // Team label: embedded in the petal, following its sweep, clipped to its outline
+      const hl = highlightBowl && isBowlTeam;
+      const tGeom = bladeCenterline(425, 815, tAngle, tEnd, teamSkew);
+      const tSpanRad = teamSpan * Math.PI / 180;
+      teamPath._label = addPetalLabel(pinwheelGroup, defs, teamD, tGeom, team, {
+        maxFs: hl ? 16 : 14, weight: hl ? "700" : "500", fill: hl ? "#090d16" : "#f8fafc",
+        cls: hl ? "hl" : "", fill_ratio: hl ? 0.62 : 0.56,
+        widthAt: half => tSpanRad * Math.max(430, tGeom.rMid - half * 0.95) * 0.9
       });
-      tLabel.textContent = team;
-      pinwheelGroup.appendChild(tLabel);
 
       tAngle = tEnd + teamGap;
     });
@@ -677,8 +2694,9 @@ function buildPinwheel() {
 
   // Ring 1: Subdivision Ring (r: 138 to 225)
   Object.values(subSpans).forEach(sub => {
+    const subD = describeCurvedPinwheelBlade(138, 225, sub.start, sub.end - 0.6, 3);
     const subPath = createSvgEl("path", {
-      d: describeCurvedPinwheelBlade(138, 225, sub.start, sub.end - 0.6, 3),
+      d: subD,
       fill: sub.color,
       "fill-opacity": "0.94",
       stroke: "#7dd3fc",
@@ -699,24 +2717,14 @@ function buildPinwheel() {
     });
     pinwheelGroup.appendChild(subPath);
 
+    // Subdivision label: curves with the ring, centred in the band
     const midSub = (sub.start + sub.end) / 2 + 1.5;
-    const sPos = polarToCartesian(182, midSub);
-    const sRot = midSub;
-
-    const sLabel = createSvgEl("text", {
-      x: sPos.x,
-      y: sPos.y,
-      fill: "#ffffff",
-      "font-size": "17",
-      "font-weight": "900",
-      "letter-spacing": "1.5px",
-      "text-anchor": "middle",
-      "dominant-baseline": "middle",
-      "pointer-events": "none",
-      "data-label-angle": sRot
+    const halfSpan = Math.min(80, (sub.end - sub.start) / 2 * 0.9);
+    const sGeom = ringCenterline(182, midSub, halfSpan);
+    addPetalLabel(pinwheelGroup, defs, subD, sGeom, sub.name.split(" (")[0], {
+      maxFs: 22, weight: "700", fill: "#ffffff", cls: "sub-label", fill_ratio: 0.5,
+      widthAt: () => 80
     });
-    sLabel.textContent = sub.name.split(" (")[0];
-    pinwheelGroup.appendChild(sLabel);
   });
 
   // Glowing Neon Hub Ring
@@ -770,17 +2778,30 @@ function buildPinwheel() {
   hubSub.textContent = "FBS • FCS • 2026";
   hubSub.setAttribute("data-hub-label", "");
   pinwheelGroup.appendChild(hubSub);
+  hubLabels = Array.from(pinwheelGroup.querySelectorAll("[data-hub-label]"));
+  fitPetalLabels();
   updateTransform();
 }
 
-// Mouse, touch and pen navigation
+// ---- Navigation -------------------------------------------------------------------------
+// Mouse: left-drag rotates the wheel about its centre; right-drag, middle-drag or Shift+left-drag pans.
+// Touch/pen: one finger rotates; two fingers pinch-zoom, twist-rotate and drag-pan together.
 const container = document.getElementById("canvas-container");
 const svg = document.getElementById("pinwheelSvg");
 const pointers = new Map();
 let moved = false, suppressClickUntil = 0;
+let rotSamples = [];
 function point(x,y) {
   const p = svg.createSVGPoint(); p.x=x; p.y=y;
   return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function wheelCenterClient() {
+  const p = svg.createSVGPoint(); p.x = translateX; p.y = translateY;
+  return p.matrixTransform(svg.getScreenCTM());
+}
+function angleAt(x, y) {
+  const c = wheelCenterClient();
+  return Math.atan2(y - c.y, x - c.x) * 180 / Math.PI;
 }
 function zoomAt(factor, anchor = {x:0,y:0}) {
   const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE,scale*factor));
@@ -794,12 +2815,13 @@ function screenCenter() {
 }
 function setSpin(on) {
   spinning=on;
+  if (on) inertia = 0;
   const btn=document.getElementById("spinBtn");
   btn.classList.toggle("active",on); btn.setAttribute("aria-pressed",String(on));
   btn.textContent=on?"Stop spin":"Auto-spin: Off";
 }
 function manualRotate(delta) {
-  setSpin(false); rotation=((rotation+delta)%360+360)%360; updateTransform();
+  setSpin(false); inertia=0; rotation=((rotation+delta)%360+360)%360; updateTransform();
 }
 function setDetails(open) {
   document.getElementById("infoPanel").classList.toggle("open",open);
@@ -809,20 +2831,42 @@ function setDetails(open) {
 container.addEventListener("wheel",e=>{
   e.preventDefault(); zoomAt(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*0.003),point(e.clientX,e.clientY));
 },{passive:false});
+container.addEventListener("contextmenu",e=>e.preventDefault());
+container.addEventListener("mousedown",e=>{ if(e.button===1) e.preventDefault(); });
 container.addEventListener("pointerdown",e=>{
-  if(e.pointerType==="mouse" && e.button!==0)return;
+  if(e.pointerType==="mouse" && e.button>2)return;
   if(!pointers.size){moved=false;suppressClickUntil=0;}
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
+  inertia=0; rotSamples=[];
+  const pan = e.pointerType==="mouse"
+    ? (e.button===1 || e.button===2 || (e.button===0 && e.shiftKey))
+    : (e.pointerType==="pen" && e.button===2);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,
+    mode: pan ? "pan" : "rotate", lastAngle: angleAt(e.clientX,e.clientY)});
+  container.classList.toggle("panning", pan);
   if(pointers.size>1)moved=true;
 });
 window.addEventListener("pointermove",e=>{
   const old=pointers.get(e.pointerId); if(!old)return;
+  if(e.pointerType==="mouse" && e.buttons===0){endPointer(e);return;}
   const next={...old,x:e.clientX,y:e.clientY};
   if(pointers.size===1){
-    if(!moved && Math.hypot(next.x-old.startX,next.y-old.startY)<5)return;
+    // small movement threshold so a click/tap is never read as a drag
+    if(!moved && Math.hypot(next.x-old.startX,next.y-old.startY)<(e.pointerType==="mouse"?5:8))return;
+    if(!moved && old.mode==="rotate" && spinning) setSpin(false);
     moved=true;
-    const a=point(old.x,old.y),b=point(next.x,next.y);
-    translateX+=b.x-a.x;translateY+=b.y-a.y;
+    if(old.mode==="pan"){
+      const a=point(old.x,old.y),b=point(next.x,next.y);
+      translateX+=b.x-a.x;translateY+=b.y-a.y;
+    }else{
+      // the wheel angle follows the cursor's angle around the wheel centre
+      const ang=angleAt(next.x,next.y);
+      const d=normAngle(ang-old.lastAngle);
+      next.lastAngle=ang;
+      rotation=((rotation+d)%360+360)%360;
+      const now=performance.now();
+      rotSamples.push({t:now,d});
+      while(rotSamples.length && now-rotSamples[0].t>120)rotSamples.shift();
+    }
   }else{
     const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)[1];
     const before=Math.hypot(old.x-other.x,old.y-other.y);
@@ -830,17 +2874,43 @@ window.addEventListener("pointermove",e=>{
     const a=point((old.x+other.x)/2,(old.y+other.y)/2);
     const b=point((next.x+other.x)/2,(next.y+other.y)/2);
     if(before>1 && after>1)zoomAt(after/before,a);
+    if(before>12 && after>12){   // two-finger twist
+      const twist=Math.atan2(next.y-other.y,next.x-other.x)-Math.atan2(old.y-other.y,old.x-other.x);
+      rotation=((rotation+normAngle(twist*180/Math.PI))%360+360)%360;
+    }
     translateX+=b.x-a.x;translateY+=b.y-a.y;
   }
   pointers.set(e.pointerId,next);updateTransform();
 },{passive:true});
 function endPointer(e){
-  if(!pointers.has(e.pointerId))return;
-  pointers.delete(e.pointerId);if(moved)suppressClickUntil=performance.now()+350;
+  const p=pointers.get(e.pointerId);
+  if(!p)return;
+  const wasSingle=pointers.size===1;
+  pointers.delete(e.pointerId);
+  if(moved)suppressClickUntil=performance.now()+350;
+  if(wasSingle && moved && p.mode==="rotate"){
+    // light inertia from the last ~90ms of drag
+    const now=performance.now();
+    const s=rotSamples.filter(q=>now-q.t<90);
+    inertia=0;
+    if(s.length>=2 && now-s[s.length-1].t<60){
+      const dt=s[s.length-1].t-s[0].t;
+      const sum=s.slice(1).reduce((acc,q)=>acc+q.d,0);
+      if(dt>0){
+        const v=Math.max(-10,Math.min(10,sum/dt*16.7));
+        if(Math.abs(v)>0.25)inertia=v;
+      }
+    }
+  }else if(pointers.size===1){
+    const r=[...pointers.values()][0];
+    r.lastAngle=angleAt(r.x,r.y);
+  }
+  rotSamples=[];
+  if(!pointers.size)container.classList.remove("panning");
 }
 window.addEventListener("pointerup",endPointer);
 window.addEventListener("pointercancel",endPointer);
-window.addEventListener("blur",()=>pointers.clear());
+window.addEventListener("blur",()=>{pointers.clear();container.classList.remove("panning");});
 container.addEventListener("click",e=>{
   if(performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.target.closest(".wedge"))setDetails(true);
@@ -848,7 +2918,7 @@ container.addEventListener("click",e=>{
 document.getElementById("zoomInBtn").addEventListener("click",()=>zoomAt(1.5,screenCenter()));
 document.getElementById("zoomOutBtn").addEventListener("click",()=>zoomAt(1/1.5,screenCenter()));
 document.getElementById("resetBtn").addEventListener("click",()=>{
-  scale=DEFAULT_SCALE;translateX=0;translateY=0;rotation=0;setSpin(false);updateTransform();
+  scale=DEFAULT_SCALE;translateX=0;translateY=0;rotation=0;inertia=0;setSpin(false);updateTransform();
 });
 document.getElementById("rotateLeftBtn").addEventListener("click",()=>manualRotate(-15));
 document.getElementById("rotateRightBtn").addEventListener("click",()=>manualRotate(15));
@@ -861,16 +2931,14 @@ document.getElementById("bowlHighlightBtn").addEventListener("click",e=>{
   buildPinwheel();document.getElementById("searchInput").dispatchEvent(new Event("input"));
 });
 
-// Search Filter
+// Search Filter (a dimmed petal dims its embedded label too)
 document.getElementById("searchInput").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll(".wedge[data-search]").forEach(el => {
-    if (!q) {
-      el.classList.remove("dimmed");
-    } else {
-      const match = el.getAttribute("data-search").includes(q);
-      el.classList.toggle("dimmed", !match);
-    }
+    let dim = false;
+    if (q) dim = !el.getAttribute("data-search").includes(q);
+    el.classList.toggle("dimmed", dim);
+    if (el._label) el._label.classList.toggle("dimmed", dim);
   });
 });
 
@@ -878,8 +2946,19 @@ function animate() {
   if (spinning) {
     rotation = (rotation + 0.14) % 360;
     updateTransform();
+  } else if (inertia !== 0) {
+    rotation = ((rotation + inertia) % 360 + 360) % 360;
+    inertia *= 0.95;
+    if (Math.abs(inertia) < 0.02) inertia = 0;
+    updateTransform();
   }
   requestAnimationFrame(animate);
+}
+
+// Re-fit labels once the web font has really loaded (metrics change)
+if (document.fonts) {
+  document.fonts.addEventListener("loadingdone", fitPetalLabels);
+  document.fonts.ready.then(fitPetalLabels);
 }
 
 buildPinwheel();
@@ -891,6 +2970,7 @@ showInfo(
   ["Miami (OH)", "Delaware"]
 );
 animate();
+
 </script>
 </body>
 </html>
