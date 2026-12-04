@@ -219,13 +219,32 @@
   .radar-ring {
     animation: pulseRing 4s infinite ease-in-out;
   }
+
+  #canvas-container, #pinwheelSvg { touch-action: none; }
+  .controls { z-index: 30; max-width: calc(100vw - 40px); align-items: center; }
+  .btn { min-height: 36px; white-space: nowrap; }
+  .info-toggle { display: none; }
+  .zoom-readout { font-size: 11px; color: var(--muted); min-width: 44px; text-align: center; }
+  @media (max-width: 850px), (max-height: 550px) {
+    .hud-top-left { top: 8px; left: 8px; right: 8px; max-width: none; padding: 9px 12px; }
+    .hud-top-left h1 { font-size: 14px; }
+    .hud-top-left p { font-size: 11px; }
+    .search-box { margin-top: 6px; }
+    .search-box input { font-size: 16px; padding: 6px 8px; }
+    .controls { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-width: none; gap: 5px; padding: 6px; justify-content: center; }
+    .controls .btn { min-height: 40px; padding: 7px 9px; font-size: 11px; }
+    .legend { display: none; }
+    .info-toggle { display: inline-block; }
+    .info-panel { display: none; top: 125px; right: 8px; width: min(315px, calc(100vw - 16px)); padding: 12px; max-height: max(80px, calc(100dvh - 245px)); overflow: auto; z-index: 25; }
+    .info-panel.open { display: block; }
+  }
 </style>
 </head>
 <body>
 
 <div class="hud-top-left">
   <h1>NCAA Division I Football Pinwheel (2026)</h1>
-  <p>Scroll to zoom • Drag to pan • Click any ring, conference, or team blade to inspect.</p>
+  <p>Pinch or scroll to zoom • Drag to pan • Tap a team or ring • Rotate with controls.</p>
   <div class="search-box">
     <input type="text" id="searchInput" placeholder="Search team or conference (e.g. Miami, Delaware, MAC)...">
   </div>
@@ -244,7 +263,11 @@
   <button class="btn" id="zoomInBtn">+ Zoom In</button>
   <button class="btn" id="zoomOutBtn">− Zoom Out</button>
   <button class="btn" id="resetBtn">Reset View</button>
-  <button class="btn active" id="spinBtn">Spin Pinwheel</button>
+  <button class="btn" id="rotateLeftBtn" aria-label="Rotate counterclockwise">↶ 15°</button>
+  <button class="btn" id="rotateRightBtn" aria-label="Rotate clockwise">↷ 15°</button>
+  <button class="btn" id="spinBtn" aria-pressed="false">Auto-spin: Off</button>
+  <button class="btn info-toggle" id="infoToggleBtn" aria-expanded="false">Details</button>
+  <span class="zoom-readout" id="zoomReadout"></span>
   <button class="btn active" id="bowlHighlightBtn">Highlight Puerto Rico Bowl</button>
 </div>
 
@@ -441,18 +464,33 @@ const HIGHLIGHT_TEAMS = new Set(["Miami (OH)", "Delaware"]);
 const viewport = document.getElementById("viewport");
 const pinwheelGroup = document.getElementById("pinwheelGroup");
 
-let scale = 0.53;
+const DEFAULT_SCALE = 0.94, MIN_SCALE = 0.25, MAX_SCALE = 24;
+let scale = DEFAULT_SCALE;
 let translateX = 0;
 let translateY = 0;
 let rotation = 0;
-let spinning = true;
+let spinning = false;
 let highlightBowl = true;
-let isDragging = false;
-let startX = 0, startY = 0;
+let lastLabelRotation = NaN;
 
 function updateTransform() {
   viewport.setAttribute("transform", `translate(${translateX}, ${translateY}) scale(${scale})`);
   pinwheelGroup.setAttribute("transform", `rotate(${rotation})`);
+  if (lastLabelRotation !== rotation) {
+    pinwheelGroup.querySelectorAll("[data-label-angle]").forEach(el => {
+      const base = Number(el.getAttribute("data-label-angle"));
+      const screenAngle = ((base + rotation + 180) % 360 + 360) % 360 - 180;
+      const flip = screenAngle > 90 || screenAngle < -90 ? 180 : 0;
+      el.setAttribute("transform", `rotate(${base + flip}, ${el.getAttribute("x")}, ${el.getAttribute("y")})`);
+    });
+    pinwheelGroup.querySelectorAll("[data-hub-label]").forEach(el => {
+      el.setAttribute("transform", `rotate(${-rotation})`);
+    });
+    lastLabelRotation = rotation;
+  }
+  const readout = document.getElementById("zoomReadout");
+  const value = Math.round(scale / DEFAULT_SCALE * 100) + "%";
+  if (readout.textContent !== value) readout.textContent = value;
 }
 
 function polarToCartesian(r, angleDeg) {
@@ -505,6 +543,7 @@ function showInfo(tier, title, desc, teams = []) {
 
 function buildPinwheel() {
   pinwheelGroup.innerHTML = "";
+  lastLabelRotation = NaN;
 
   // Decorative stadium yard-line ticks around outer perimeter
   for (let deg = 0; deg < 360; deg += 3) {
@@ -565,8 +604,7 @@ function buildPinwheel() {
     // Conference Label
     const midConf = (start + end) / 2 + confSkew * 0.52;
     const labelPos = polarToCartesian(325, midConf);
-    const flip = (midConf % 360) > 180;
-    const rotAngle = flip ? midConf + 90 : midConf - 90;
+    const rotAngle = midConf - 90;
     const confLabel = createSvgEl("text", {
       x: labelPos.x,
       y: labelPos.y,
@@ -576,7 +614,7 @@ function buildPinwheel() {
       "text-anchor": "middle",
       "dominant-baseline": "middle",
       "pointer-events": "none",
-      transform: `rotate(${rotAngle}, ${labelPos.x}, ${labelPos.y})`
+      "data-label-angle": rotAngle
     });
     confLabel.textContent = conf.name.split(" (")[0];
     pinwheelGroup.appendChild(confLabel);
@@ -615,8 +653,7 @@ function buildPinwheel() {
       // Team Text Label
       const midTeam = (tAngle + tEnd) / 2 + teamSkew * 0.52;
       const tPos = polarToCartesian(620, midTeam);
-      const tFlip = (midTeam % 360) > 180;
-      const tRot = tFlip ? midTeam + 90 : midTeam - 90;
+      const tRot = midTeam - 90;
 
       const tLabel = createSvgEl("text", {
         x: tPos.x,
@@ -627,7 +664,7 @@ function buildPinwheel() {
         "text-anchor": "middle",
         "dominant-baseline": "middle",
         "pointer-events": "none",
-        transform: `rotate(${tRot}, ${tPos.x}, ${tPos.y})`
+        "data-label-angle": tRot
       });
       tLabel.textContent = team;
       pinwheelGroup.appendChild(tLabel);
@@ -664,8 +701,7 @@ function buildPinwheel() {
 
     const midSub = (sub.start + sub.end) / 2 + 1.5;
     const sPos = polarToCartesian(182, midSub);
-    const sFlip = midSub > 90 && midSub < 270;
-    const sRot = sFlip ? midSub + 180 : midSub;
+    const sRot = midSub;
 
     const sLabel = createSvgEl("text", {
       x: sPos.x,
@@ -677,7 +713,7 @@ function buildPinwheel() {
       "text-anchor": "middle",
       "dominant-baseline": "middle",
       "pointer-events": "none",
-      transform: `rotate(${sRot}, ${sPos.x}, ${sPos.y})`
+      "data-label-angle": sRot
     });
     sLabel.textContent = sub.name.split(" (")[0];
     pinwheelGroup.appendChild(sLabel);
@@ -716,6 +752,7 @@ function buildPinwheel() {
     filter: "url(#neonGlow)"
   });
   hubTitle1.textContent = "NCAA D-I";
+  hubTitle1.setAttribute("data-hub-label", "");
   pinwheelGroup.appendChild(hubTitle1);
 
   const hubTitle2 = createSvgEl("text", {
@@ -723,6 +760,7 @@ function buildPinwheel() {
     "text-anchor": "middle", "letter-spacing": "1.5px", "pointer-events": "none"
   });
   hubTitle2.textContent = "FOOTBALL";
+  hubTitle2.setAttribute("data-hub-label", "");
   pinwheelGroup.appendChild(hubTitle2);
 
   const hubSub = createSvgEl("text", {
@@ -730,58 +768,97 @@ function buildPinwheel() {
     "letter-spacing": "1px", "text-anchor": "middle", "pointer-events": "none"
   });
   hubSub.textContent = "FBS • FCS • 2026";
+  hubSub.setAttribute("data-hub-label", "");
   pinwheelGroup.appendChild(hubSub);
+  updateTransform();
 }
 
-// Zoom & Pan Handlers
+// Mouse, touch and pen navigation
 const container = document.getElementById("canvas-container");
-container.addEventListener("wheel", (e) => {
-  e.preventDefault();
-  const zoomFactor = e.deltaY < 0 ? 1.13 : 0.88;
-  scale = Math.min(Math.max(scale * zoomFactor, 0.25), 4.5);
-  updateTransform();
-}, { passive: false });
-
-container.addEventListener("mousedown", (e) => {
-  if (e.target.closest(".wedge")) return;
-  isDragging = true;
-  startX = e.clientX - translateX;
-  startY = e.clientY - translateY;
+const svg = document.getElementById("pinwheelSvg");
+const pointers = new Map();
+let moved = false, suppressClickUntil = 0;
+function point(x,y) {
+  const p = svg.createSVGPoint(); p.x=x; p.y=y;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function zoomAt(factor, anchor = {x:0,y:0}) {
+  const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE,scale*factor));
+  const ratio = next/scale;
+  translateX=anchor.x-(anchor.x-translateX)*ratio;
+  translateY=anchor.y-(anchor.y-translateY)*ratio;
+  scale=next; updateTransform();
+}
+function screenCenter() {
+  const b=svg.getBoundingClientRect(); return point(b.left+b.width/2,b.top+b.height/2);
+}
+function setSpin(on) {
+  spinning=on;
+  const btn=document.getElementById("spinBtn");
+  btn.classList.toggle("active",on); btn.setAttribute("aria-pressed",String(on));
+  btn.textContent=on?"Stop spin":"Auto-spin: Off";
+}
+function manualRotate(delta) {
+  setSpin(false); rotation=((rotation+delta)%360+360)%360; updateTransform();
+}
+function setDetails(open) {
+  document.getElementById("infoPanel").classList.toggle("open",open);
+  const btn=document.getElementById("infoToggleBtn");
+  btn.setAttribute("aria-expanded",String(open)); btn.textContent=open?"Hide details":"Details";
+}
+container.addEventListener("wheel",e=>{
+  e.preventDefault(); zoomAt(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*0.003),point(e.clientX,e.clientY));
+},{passive:false});
+container.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse" && e.button!==0)return;
+  if(!pointers.size){moved=false;suppressClickUntil=0;}
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
+  if(pointers.size>1)moved=true;
 });
-
-window.addEventListener("mousemove", (e) => {
-  if (!isDragging) return;
-  translateX = e.clientX - startX;
-  translateY = e.clientY - startY;
-  updateTransform();
+window.addEventListener("pointermove",e=>{
+  const old=pointers.get(e.pointerId); if(!old)return;
+  const next={...old,x:e.clientX,y:e.clientY};
+  if(pointers.size===1){
+    if(!moved && Math.hypot(next.x-old.startX,next.y-old.startY)<5)return;
+    moved=true;
+    const a=point(old.x,old.y),b=point(next.x,next.y);
+    translateX+=b.x-a.x;translateY+=b.y-a.y;
+  }else{
+    const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)[1];
+    const before=Math.hypot(old.x-other.x,old.y-other.y);
+    const after=Math.hypot(next.x-other.x,next.y-other.y);
+    const a=point((old.x+other.x)/2,(old.y+other.y)/2);
+    const b=point((next.x+other.x)/2,(next.y+other.y)/2);
+    if(before>1 && after>1)zoomAt(after/before,a);
+    translateX+=b.x-a.x;translateY+=b.y-a.y;
+  }
+  pointers.set(e.pointerId,next);updateTransform();
+},{passive:true});
+function endPointer(e){
+  if(!pointers.has(e.pointerId))return;
+  pointers.delete(e.pointerId);if(moved)suppressClickUntil=performance.now()+350;
+}
+window.addEventListener("pointerup",endPointer);
+window.addEventListener("pointercancel",endPointer);
+window.addEventListener("blur",()=>pointers.clear());
+container.addEventListener("click",e=>{
+  if(performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();return;}
+  if(e.target.closest(".wedge"))setDetails(true);
+},true);
+document.getElementById("zoomInBtn").addEventListener("click",()=>zoomAt(1.5,screenCenter()));
+document.getElementById("zoomOutBtn").addEventListener("click",()=>zoomAt(1/1.5,screenCenter()));
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  scale=DEFAULT_SCALE;translateX=0;translateY=0;rotation=0;setSpin(false);updateTransform();
 });
-
-window.addEventListener("mouseup", () => { isDragging = false; });
-
-// Buttons
-document.getElementById("zoomInBtn").addEventListener("click", () => {
-  scale = Math.min(scale * 1.25, 4.5);
-  updateTransform();
+document.getElementById("rotateLeftBtn").addEventListener("click",()=>manualRotate(-15));
+document.getElementById("rotateRightBtn").addEventListener("click",()=>manualRotate(15));
+document.getElementById("spinBtn").addEventListener("click",()=>setSpin(!spinning));
+document.getElementById("infoToggleBtn").addEventListener("click",()=>{
+  setDetails(!document.getElementById("infoPanel").classList.contains("open"));
 });
-document.getElementById("zoomOutBtn").addEventListener("click", () => {
-  scale = Math.max(scale * 0.8, 0.25);
-  updateTransform();
-});
-document.getElementById("resetBtn").addEventListener("click", () => {
-  scale = 0.53;
-  translateX = 0;
-  translateY = 0;
-  rotation = 0;
-  updateTransform();
-});
-document.getElementById("spinBtn").addEventListener("click", (e) => {
-  spinning = !spinning;
-  e.target.classList.toggle("active", spinning);
-});
-document.getElementById("bowlHighlightBtn").addEventListener("click", (e) => {
-  highlightBowl = !highlightBowl;
-  e.target.classList.toggle("active", highlightBowl);
-  buildPinwheel();
+document.getElementById("bowlHighlightBtn").addEventListener("click",e=>{
+  highlightBowl=!highlightBowl;e.currentTarget.classList.toggle("active",highlightBowl);
+  buildPinwheel();document.getElementById("searchInput").dispatchEvent(new Event("input"));
 });
 
 // Search Filter
